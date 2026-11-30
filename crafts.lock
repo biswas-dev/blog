@@ -1,5 +1,5 @@
 # Upstream web builds (github.com/storytold/<app> releases), served from static/vendor/<app>/.
 # Update with: scripts/crafts.sh bump   (then scripts/crafts.sh fetch and run the smoke test)
 # app        version  sha256 of <app>-web-<version>.zip
-deckcraft    0.18.1   3196e537fcfab538aaa2e88584bc74e29bb584459b916ab584ac22fbafe32db5
-pdfcraft     0.21.1   fe9708d46af191aebb56f70eb32cf8b112b0b9452d17ae6ba3a8c4a8665fe748
+deckcraft    0.20.0   43df09982a8472b7abf3519b9018c049f3b5024e77f7983ed7fd9644860e0551
+pdfcraft     0.23.0   55a0068ed0eccb55fde3a9b104ae4e75b36bd40c9f8d334a5017427fb2cbb904
