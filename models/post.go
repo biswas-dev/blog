@@ -54,58 +54,12 @@ type PostService struct {
 	DB *sql.DB
 }
 
-// Create will create a new session for the user provided. The session token
-// will be returned as the Token field on the Session type, but only the hashed
-// session token is stored in the database.
-// func (pp *PostService) Create() (*Post, error) {
-
-// }
-
 func (pp *PostService) GetTopPosts() (*PostsList, error) {
-	list := PostsList{}
-
-	query := `SELECT p.post_id, p.user_id, u.username, COALESCE(NULLIF(u.full_name, ''), u.username), p.category_id, p.title, p.content, p.slug, p.publication_date, p.last_edit_date, p.is_published, p.featured_image_url, p.created_at, p.featured FROM posts p JOIN users u ON p.user_id = u.user_id WHERE p.is_published = true ORDER BY p.created_at DESC LIMIT 5`
-	rows, err := pp.DB.Query(query)
-	if err != nil {
-		return nil, fmt.Errorf("query top posts: %w", err)
-	}
-	defer rows.Close()
-
-	for rows.Next() {
-		var post Post
-		err := rows.Scan(&post.ID, &post.UserID, &post.Username, &post.AuthorDisplayName, &post.CategoryID, &post.Title, &post.Content, &post.Slug, &post.PublicationDate, &post.LastEditDate, &post.IsPublished, &post.FeaturedImageURL, &post.CreatedAt, &post.Featured)
-		if err != nil {
-			return nil, fmt.Errorf("scan top posts: %w", err)
-		}
-
-		formatPostDates(&post)
-		list.Posts = append(list.Posts, post)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("get top posts: %w", err)
-	}
-
-	// Batch-load categories for all posts
-	if err := pp.loadCategoriesForPosts(list.Posts); err != nil {
-		return nil, fmt.Errorf("load categories: %w", err)
-	}
-
-	// Calculate reading time and render previews
-	for i := range list.Posts {
-		wordCount := len(strings.Fields(list.Posts[i].Content))
-		list.Posts[i].ReadingTime = (wordCount + 199) / 200
-		if list.Posts[i].ReadingTime < 1 {
-			list.Posts[i].ReadingTime = 1
-		}
-		preview := previewContentRaw(list.Posts[i].Content)
-		list.Posts[i].ContentHTML = template.HTML(RenderContent(preview))
-	}
-
-	return &list, nil
+	return pp.GetTopPostsWithPagination(5, 0)
 }
 
-func (pp *PostService) GetTopPostsWithPagination(limit int, offset int) (*PostsList, error) {
+// PublishedPosts returns source text for feeds that do not need rendered previews.
+func (pp *PostService) PublishedPosts(limit, offset int) (*PostsList, error) {
 	list := PostsList{}
 
 	query := `SELECT p.post_id, p.user_id, u.username, COALESCE(NULLIF(u.full_name, ''), u.username), p.category_id, p.title, p.content, p.slug, p.publication_date, p.last_edit_date, p.is_published, p.featured_image_url, p.created_at, p.featured FROM posts p JOIN users u ON p.user_id = u.user_id WHERE p.is_published = true ORDER BY p.created_at DESC LIMIT $1 OFFSET $2`
@@ -135,7 +89,15 @@ func (pp *PostService) GetTopPostsWithPagination(limit int, offset int) (*PostsL
 		return nil, fmt.Errorf("load categories: %w", err)
 	}
 
-	// Calculate reading time and render previews
+	return &list, nil
+}
+
+func (pp *PostService) GetTopPostsWithPagination(limit, offset int) (*PostsList, error) {
+	list, err := pp.PublishedPosts(limit, offset)
+	if err != nil {
+		return nil, err
+	}
+
 	for i := range list.Posts {
 		wordCount := len(strings.Fields(list.Posts[i].Content))
 		list.Posts[i].ReadingTime = (wordCount + 199) / 200
@@ -146,7 +108,7 @@ func (pp *PostService) GetTopPostsWithPagination(limit int, offset int) (*PostsL
 		list.Posts[i].ContentHTML = template.HTML(RenderContent(preview))
 	}
 
-	return &list, nil
+	return list, nil
 }
 
 // GetPublishedPostsByCategory returns published posts that belong to a specific category.

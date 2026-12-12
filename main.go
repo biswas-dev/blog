@@ -1306,14 +1306,14 @@ func getFormattedPosts(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Get the latest posts with user information.
-	posts, err := postService.GetTopPostsWithPagination(limit, 0)
+	posts, err := postService.PublishedPosts(limit, 0)
 	if err != nil {
 		http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
 		return
 	}
 
 	// Format posts according to the requested structure
-	var formattedPosts []FormattedPost
+	formattedPosts := make([]FormattedPost, 0, len(posts.Posts))
 
 	// Get the request host to construct full URLs
 	host := r.Header.Get("X-Forwarded-Host")
@@ -2591,7 +2591,7 @@ func sitemapHandler(
 		}
 
 		// Published blog posts
-		if posts, err := ps.GetTopPostsWithPagination(1000, 0); err == nil && posts != nil {
+		if posts, err := ps.PublishedPosts(1000, 0); err == nil && posts != nil {
 			for _, p := range posts.Posts {
 				if !p.IsPublished {
 					continue

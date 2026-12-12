@@ -9,16 +9,16 @@
 
   <form method="POST" action="{{if eq .Mode "edit"}}/admin/posts/{{.Post.ID}}{{else}}/admin/posts{{end}}">
     {{csrfField}}
-    <div class="editor-layout" style="display: flex !important; flex-direction: row !important; align-items: flex-start !important; gap: 1.5rem !important; width: 100% !important; flex-wrap: nowrap !important;">
+    <div class="editor-layout">
 
       <!-- Sidebar: slug, featured image, categories, publish -->
-      <div class="editor-sidebar" style="display: flex !important; flex-direction: column !important; gap: 0 !important; padding: 0 !important; border-radius: 0.75rem !important; box-sizing: border-box !important; flex: 0 0 320px !important; width: 320px !important; min-width: 320px !important; max-width: 320px !important; position: sticky !important; top: 1rem !important; align-self: flex-start !important; overflow: hidden !important;">
-        <div class="sidebar-scrollable-content" style="flex: 1 1 auto; overflow-y: auto; padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem;">
-          <div style="flex: 0 0 auto; min-width: 200px;">
+      <div class="editor-sidebar">
+        <div class="sidebar-scrollable-content">
+          <div>
           Slug
             <input type="text" name="slug" placeholder="Slug (optional)" class="form-input w-full" value="{{.Post.Slug}}" />
           </div>
-          <div style="flex: 0 0 auto; min-width: 200px;">
+          <div>
           Feature Image
             <input type="text" name="featured_image_url" id="featured-url" placeholder="Featured Image URL" class="form-input w-full" value="{{.Post.FeaturedImageURL}}" />
             <div class="cover-upload-section mt-2">
@@ -39,7 +39,7 @@
               </div>
             </div>
           </div>
-          <div style="flex: 0 0 auto; min-width: 250px;">
+          <div>
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               Categories <span class="text-red-500">*</span>
             </label>
@@ -75,7 +75,7 @@
           </div>
         </div>
         <!-- Fixed button area at bottom -->
-        <div class="sidebar-button-area" style="flex: 0 0 auto; padding: 1.5rem; padding-top: 1rem; border-top: 1px solid #e5e7eb;">
+        <div class="sidebar-button-area">
           <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px 24px; font-size: 16px; font-weight: 600;">
             {{if eq .Mode "edit"}}Update Post{{else}}Create Post{{end}}
           </button>
@@ -83,7 +83,7 @@
       </div>
 
       <!-- Main content area -->
-      <div class="editor-main" style="display: flex !important; flex-direction: column !important; gap: 1rem !important; width: 100% !important;">
+      <div class="editor-main">
         <input type="text" name="title" placeholder="Title" class="form-input w-full" value="{{.Post.Title}}" required />
         {{.EditorHTML}}
       </div>
@@ -259,12 +259,6 @@ if (window.__goWikiConfig) {
 {{end}}
 
 <style>
-/* Blog-specific sidebar styles */
-.editor-sidebar {
-  background: var(--surface);
-  border: 1px solid var(--border-light);
-  border-radius: 0.75rem;
-}
 
 /* Version history styles */
 .version-history-btn {
