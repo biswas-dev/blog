@@ -22,9 +22,15 @@ var renderSeed = maphash.MakeSeed()
 var renderCache = make(textCache, 256)
 var previewCache = make(textCache, 64)
 
+type textResult struct {
+	text    string
+	minutes int
+}
+
 type textCache []struct {
 	sync.RWMutex
-	source, result string
+	source string
+	result textResult
 }
 
 const friendlyDateFormat = "January 2, 2006"
@@ -111,12 +117,8 @@ func (pp *PostService) GetTopPostsWithPagination(limit, offset int) (*PostsList,
 	}
 
 	for i := range list.Posts {
-		wordCount := len(strings.Fields(list.Posts[i].Content))
-		list.Posts[i].ReadingTime = (wordCount + 199) / 200
-		if list.Posts[i].ReadingTime < 1 {
-			list.Posts[i].ReadingTime = 1
-		}
-		preview := previewContentRaw(list.Posts[i].Content)
+		preview, minutes := postPreview(list.Posts[i].Content)
+		list.Posts[i].ReadingTime = minutes
 		list.Posts[i].ContentHTML = template.HTML(RenderContent(preview))
 	}
 
@@ -153,12 +155,8 @@ func (pp *PostService) GetPublishedPostsByCategory(categoryID int) ([]Post, erro
 			return nil, fmt.Errorf("scan post by category: %w", err)
 		}
 		formatPostDates(&post)
-		wordCount := len(strings.Fields(post.Content))
-		post.ReadingTime = (wordCount + 199) / 200
-		if post.ReadingTime < 1 {
-			post.ReadingTime = 1
-		}
-		preview := previewContentRaw(post.Content)
+		preview, minutes := postPreview(post.Content)
+		post.ReadingTime = minutes
 		post.ContentHTML = template.HTML(RenderContent(preview))
 		posts = append(posts, post)
 	}
@@ -334,7 +332,19 @@ func formatPostDates(post *Post) {
 // Markdown structure (numbers, bullets, headings) by cutting on paragraph/line
 // boundaries rather than stripping formatting markers first.
 func previewContentRaw(content string) string {
-	return previewCache.get(content, buildPreview)
+	preview, _ := postPreview(content)
+	return preview
+}
+
+func postPreview(content string) (string, int) {
+	result := previewCache.get(content, func(source string) textResult {
+		words := 0
+		for range strings.FieldsSeq(source) {
+			words++
+		}
+		return textResult{text: buildPreview(source), minutes: max(1, (words+199)/200)}
+	})
+	return result.text, result.minutes
 }
 
 func buildPreview(content string) string {
@@ -545,23 +555,23 @@ func stripDrawEditMode(html string) string {
 // Results are memoized in renderCache to avoid re-running the markdown
 // pipeline on repeated requests for the same content.
 func RenderContent(content string) string {
-	return renderCache.get(content, func(source string) string {
-		return stripDrawEditMode(defaultWiki.RenderContent(source))
-	})
+	return renderCache.get(content, func(source string) textResult {
+		return textResult{text: stripDrawEditMode(defaultWiki.RenderContent(source))}
+	}).text
 }
 
-func (cache textCache) get(content string, build func(string) string) string {
+func (cache textCache) get(content string, build func(string) textResult) textResult {
 	entry := &cache[maphash.String(renderSeed, content)%uint64(len(cache))]
 	entry.RLock()
-	hit, cached := entry.source == content && entry.result != "", entry.result
+	hit, cached := entry.source == content && entry.result != (textResult{}), entry.result
 	entry.RUnlock()
 	if hit {
 		return cached
 	}
 	result := build(content)
-	if len(content)+len(result) <= 256<<10 {
+	if len(content)+len(result.text) <= 256<<10 {
 		entry.Lock()
-		entry.source, entry.result = strings.Clone(content), strings.Clone(result)
+		entry.source, entry.result = strings.Clone(content), textResult{strings.Clone(result.text), result.minutes}
 		entry.Unlock()
 	}
 	return result

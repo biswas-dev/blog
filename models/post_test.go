@@ -571,8 +571,18 @@ func TestRenderContent(t *testing.T) {
 func TestTextCacheCollision(t *testing.T) {
 	cache := make(textCache, 1)
 	for _, input := range []string{"one", "one", "two", "one"} {
-		if got := cache.get(input, strings.ToUpper); got != strings.ToUpper(input) {
+		if got := cache.get(input, func(s string) textResult { return textResult{text: strings.ToUpper(s)} }).text; got != strings.ToUpper(input) {
 			t.Fatalf("unexpected cached value %q", got)
+		}
+	}
+}
+
+func TestPostPreviewMinutes(t *testing.T) {
+	for _, words := range []int{200, 201, 201, 0} {
+		body := strings.Repeat("word ", words)
+		preview, minutes := postPreview(body)
+		if preview != buildPreview(body) || minutes != max(1, (words+199)/200) {
+			t.Fatalf("incorrect preview for %d words", words)
 		}
 	}
 }
