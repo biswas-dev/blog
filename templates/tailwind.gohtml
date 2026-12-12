@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    {{block "meta-description" .}}<meta name="description" content="Anshuman Biswas - Software Engineering & Cloud Architecture Blog" />{{end}}
+    {{block "meta-description" .}}<meta name="description" content="Anshuman Biswas - Cybersecurity, AI agents, and cloud engineering" />{{end}}
     {{block "meta-robots" .}}<meta name="robots" content="index, follow" />{{end}}
     {{block "head-extra" .}}{{end}}
     <meta name="author" content="Anshuman Biswas" />
@@ -14,7 +14,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Anshuman Biswas" />
     <meta property="og:title" content="Anshuman Biswas - Engineering Insights" />
-    <meta property="og:description" content="Software Engineering & Cloud Architecture Blog" />
+    <meta property="og:description" content="Cybersecurity, AI agents, and cloud engineering" />
     {{end}}
 
     <!-- Favicon -->
@@ -32,7 +32,7 @@
     <link rel="alternate" type="application/rss+xml" title="Anshuman Biswas - Engineering Insights" href="/rss">
 
     <!-- Styles — minified, served with 1-year immutable cache -->
-    <link rel="stylesheet" href="/static/css/theme.min.css?v=2026-11-22" />
+    <link rel="stylesheet" href="/static/css/theme.min.css?v=2026-12-12" />
 
     <!-- Dark mode script — runs before paint to prevent flash -->
     <script>
@@ -81,19 +81,18 @@
     </script>
 </head>
 <body data-draw-hover-delay="{{siteConfig "draw_hover_delay" "3"}}">
-    <!-- Navigation -->
+    <a class="skip-content" href="#main-content">Skip to content</a>
     <nav class="navbar">
         <div class="nav-container">
 
             <a href="/" class="logo-container">
-                <span class="logo-text">
-                    Anshuman <span class="highlight">B</span>iswas
-                </span>
+                <span class="brand-mark" aria-hidden="true">AB</span>
+                <span class="logo-text">Anshuman Biswas</span>
             </a>
 
             <!-- Desktop Navigation -->
             <ul class="nav-links">
-                <li><a href="/" class="nav-link {{if eq .CurrentPage "home"}}active{{end}}">Home</a></li>
+                <li><a href="/" class="nav-link {{if eq .CurrentPage "home"}}active{{end}}">Blog</a></li>
                 <li><a href="/slides" class="nav-link {{if eq .CurrentPage "slides"}}active{{end}}">Slides</a></li>
                 <li><a href="/guides" class="nav-link {{if eq .CurrentPage "guides"}}active{{end}}">Guides</a></li>
                 <li><a href="/books" class="nav-link {{if eq .CurrentPage "books"}}active{{end}}">Books</a></li>
@@ -276,13 +275,6 @@
                     {{end}}
                 {{end}}
 
-                <!-- Theme Toggle -->
-                <li>
-                    <button id="theme-toggle" class="nav-link" aria-label="Toggle theme">
-                        {{icon "sun" "w-5 h-5 hidden dark:block"}}
-                        {{icon "moon" "w-5 h-5 block dark:hidden"}}
-                    </button>
-                </li>
                 <!-- Sign Out / Sign In icon (conditional) -->
                 {{if .LoggedIn}}
                 <li>
@@ -292,15 +284,19 @@
                 </li>
                 {{end}}
 
-                <!-- Search -->
-                <li>
-                    <button id="search-toggle" class="nav-link" aria-label="Search" style="display:inline-flex;align-items:center;">
-                        {{icon "search" "w-5 h-5"}}
-                        <kbd class="search-kbd">&#8984;K</kbd>
-                    </button>
-                </li>
             </ul>
-
+            <div class="nav-tools">
+                <!-- Theme Toggle -->
+                <button id="theme-toggle" class="nav-link" aria-label="Toggle theme">
+                    {{icon "sun" "w-5 h-5 hidden dark:block"}}
+                    {{icon "moon" "w-5 h-5 block dark:hidden"}}
+                </button>
+                <!-- Search -->
+                <button id="search-toggle" class="nav-link" aria-label="Search">
+                    {{icon "search" "w-5 h-5"}}
+                    <kbd class="search-kbd">&#8984;K</kbd>
+                </button>
+            </div>
             <!-- Mobile Menu Button -->
             <button class="mobile-menu-button" id="mobile-menu-btn" aria-label="Toggle menu">
                 {{icon "menu" "w-6 h-6"}}
@@ -309,6 +305,8 @@
             <!-- Mobile Menu -->
             <div class="mobile-menu" id="mobile-menu">
                 <ul class="mobile-nav-links">
+                    <li><a href="/" class="nav-link">Blog</a></li>
+                    <li><a href="https://biswas.me" class="nav-link">Portfolio ↗</a></li>
                     <li><a href="/slides" class="nav-link {{if eq .CurrentPage "slides"}}active{{end}}">Slides</a></li>
                     <li><a href="/guides" class="nav-link {{if eq .CurrentPage "guides"}}active{{end}}">Guides</a></li>
                     <li><a href="/books" class="nav-link {{if eq .CurrentPage "books"}}active{{end}}">Books</a></li>
@@ -351,7 +349,7 @@
     </nav>
 
     <!-- Main Content -->
-    <main class="main-container">
+    <main class="main-container" id="main-content">
 {{end}}
 
 {{define "modern-footer"}}
@@ -361,7 +359,7 @@
     <footer class="footer">
         <div class="footer-content">
             <div class="footer-links">
-                <a href="https://biswas.me" class="footer-link">Website</a>
+                <a href="https://biswas.me" class="footer-link">Portfolio ↗</a>
                 <a href="mailto:anshuman@biswas.me" class="footer-link">Contact</a>
                 <a href="https://github.com/anchoo2kewl" target="_blank" rel="noopener noreferrer" class="footer-link">GitHub</a>
                 <a href="https://linkedin.com/in/anshuman-biswas-phd-613b0145" target="_blank" rel="noopener noreferrer" class="footer-link">LinkedIn</a>
@@ -410,63 +408,6 @@
     <script src="/static/js/site.js?v=2026-11-21"></script>
 
     <!-- Keyboard navigation (j/k for sections, / for search) -->
-    <style>
-      #keynav-search { display: none; position: fixed; inset: 0; z-index: 9999; }
-      #keynav-search.active { display: block; }
-      .keynav-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(2px); }
-      .keynav-modal { position: absolute; top: 12%; left: 50%; transform: translateX(-50%); width: 92%; max-width: 640px;
-        background: #fff; border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); overflow: hidden; }
-      html.dark .keynav-modal { background: #1a1a1a; color: #e5e5e5; }
-      .keynav-input-wrap { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid #e5e7eb; }
-      html.dark .keynav-input-wrap { border-color: #333; }
-      .keynav-input-wrap svg { color: #9ca3af; flex-shrink: 0; }
-      .keynav-modal input { flex: 1; border: none; background: transparent; font-size: 15px; color: inherit; outline: none; }
-      .keynav-modal kbd { font-size: 11px; padding: 3px 6px; border: 1px solid #d1d5db; border-radius: 4px; background: #f9fafb; color: #6b7280; font-family: inherit; }
-      html.dark .keynav-modal kbd { border-color: #404040; background: #262626; color: #9ca3af; }
-      .keynav-results { max-height: 420px; overflow-y: auto; }
-      .keynav-hint { padding: 28px; text-align: center; color: #9ca3af; font-size: 13px; }
-      .keynav-result { display: flex; gap: 12px; align-items: flex-start; padding: 12px 18px; text-decoration: none; color: inherit;
-        border-bottom: 1px solid #f3f4f6; cursor: pointer; }
-      html.dark .keynav-result { border-color: #262626; }
-      .keynav-result.selected { background: #eff6ff; }
-      html.dark .keynav-result.selected { background: #1e3a5f; }
-      .keynav-type { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;
-        padding: 3px 7px; border-radius: 4px; margin-top: 2px; flex-shrink: 0; }
-      .keynav-type-post { background: #dbeafe; color: #1e40af; }
-      .keynav-type-slide { background: #f3e8ff; color: #6b21a8; }
-      .keynav-type-guide { background: #dcfce7; color: #166534; }
-      html.dark .keynav-type-post { background: #1e3a5f; color: #93c5fd; }
-      html.dark .keynav-type-slide { background: #3b1360; color: #d8b4fe; }
-      html.dark .keynav-type-guide { background: #14532d; color: #86efac; }
-      .keynav-meta { flex: 1; min-width: 0; }
-      .keynav-title { font-weight: 600; font-size: 14px; line-height: 1.3; }
-      .keynav-excerpt { font-size: 12px; color: #6b7280; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      html.dark .keynav-excerpt { color: #9ca3af; }
-      .keynav-footer { display: flex; gap: 18px; padding: 10px 18px; border-top: 1px solid #f3f4f6; font-size: 11px; color: #9ca3af; }
-      html.dark .keynav-footer { border-color: #262626; }
-      .keynav-footer span { display: flex; align-items: center; gap: 4px; }
-
-      /* Find-in-page bar */
-      #keynav-find { display: none; position: fixed; top: 16px; right: 16px; z-index: 9998; }
-      #keynav-find.active { display: block; }
-      .keynav-find-bar { display: flex; align-items: center; gap: 6px; background: #fff; padding: 8px 10px;
-        border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); border: 1px solid #e5e7eb; }
-      html.dark .keynav-find-bar { background: #1a1a1a; border-color: #333; color: #e5e5e5; }
-      .keynav-find-bar svg { color: #9ca3af; flex-shrink: 0; }
-      .keynav-find-bar input { border: none; background: transparent; color: inherit; outline: none;
-        font-size: 13px; width: 180px; padding: 2px 4px; }
-      .keynav-find-counter { font-size: 11px; color: #6b7280; min-width: 50px; text-align: right; }
-      html.dark .keynav-find-counter { color: #9ca3af; }
-      .keynav-find-bar button { background: transparent; border: none; color: #6b7280; cursor: pointer;
-        padding: 3px 6px; font-size: 12px; border-radius: 3px; }
-      .keynav-find-bar button:hover { background: #f3f4f6; color: #111; }
-      html.dark .keynav-find-bar button { color: #9ca3af; }
-      html.dark .keynav-find-bar button:hover { background: #262626; color: #e5e5e5; }
-      mark.keynav-match { background: #fef08a; color: inherit; border-radius: 2px; padding: 0 1px; }
-      mark.keynav-match.active { background: #f59e0b; color: #fff; }
-      html.dark mark.keynav-match { background: #854d0e; color: #fef3c7; }
-      html.dark mark.keynav-match.active { background: #f59e0b; color: #1a1a1a; }
-    </style>
     <script src="/static/js/keynav.js?v=2026-04-04b" defer></script>
 </body>
 </html>
