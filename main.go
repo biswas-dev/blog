@@ -445,7 +445,6 @@ func main() {
 	// Initialize Slides controller
 	slidesC := controllers.Slides{
 		SlideService:        &slideService,
-		SlideVersionService: slideVersionService,
 		SessionService:      &sessionService,
 		CategoryService:     &categoryService,
 		APITokenService:     &apiTokenService,

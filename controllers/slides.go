@@ -27,7 +27,6 @@ type Slides struct {
 		SlideDeck     views.Template
 	}
 	SlideService        *models.SlideService
-	SlideVersionService *models.SlideVersionService
 	SessionService      *models.SessionService
 	CategoryService     *models.CategoryService
 	APITokenService     *models.APITokenService
@@ -373,12 +372,6 @@ func (s Slides) ViewSlide(w http.ResponseWriter, r *http.Request) {
 		log.Printf("Error fetching slide: %v", err)
 		http.Error(w, "Slide not found", http.StatusNotFound)
 		return
-	}
-
-	// Load contributors
-	if s.SlideVersionService != nil {
-		contributors, _ := s.SlideVersionService.GetContributors(slide.ID)
-		slide.Contributors = contributors
 	}
 
 	// Published/editor and password checks.

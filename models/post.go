@@ -231,7 +231,7 @@ func (pp *PostService) GetPostsByUser(userID int) (*PostsList, error) {
 }
 
 func (pp *PostService) GetPublishedPostsByUser(userID int) ([]Post, error) {
-	query := `SELECT post_id, user_id, category_id, title, content, slug, publication_date, last_edit_date, is_published, featured_image_url, created_at, featured FROM posts WHERE user_id = $1 AND is_published = true ORDER BY created_at DESC`
+	query := `SELECT post_id, user_id, category_id, title, slug, publication_date, last_edit_date, is_published, featured_image_url, created_at, featured FROM posts WHERE user_id = $1 AND is_published = true ORDER BY created_at DESC`
 	rows, err := pp.DB.Query(query, userID)
 	if err != nil {
 		return nil, err
@@ -241,12 +241,11 @@ func (pp *PostService) GetPublishedPostsByUser(userID int) ([]Post, error) {
 	var posts []Post
 	for rows.Next() {
 		var post Post
-		err := rows.Scan(&post.ID, &post.UserID, &post.CategoryID, &post.Title, &post.Content, &post.Slug, &post.PublicationDate, &post.LastEditDate, &post.IsPublished, &post.FeaturedImageURL, &post.CreatedAt, &post.Featured)
+		err := rows.Scan(&post.ID, &post.UserID, &post.CategoryID, &post.Title, &post.Slug, &post.PublicationDate, &post.LastEditDate, &post.IsPublished, &post.FeaturedImageURL, &post.CreatedAt, &post.Featured)
 		if err != nil {
 			return nil, err
 		}
 		formatPostDates(&post)
-		post.Content = trimContent(post.Content)
 		posts = append(posts, post)
 	}
 	return posts, rows.Err()

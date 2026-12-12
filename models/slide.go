@@ -145,11 +145,6 @@ func (ss *SlideService) GetBySlug(slug string) (*Slide, error) {
 		return nil, err
 	}
 
-	// Load categories
-	if err := ss.loadSlideCategories(&slide); err != nil {
-		return nil, err
-	}
-
 	return &slide, nil
 }
 
