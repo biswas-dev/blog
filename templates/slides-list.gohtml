@@ -3,14 +3,10 @@
 
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <!-- Header -->
-    <div class="text-center mb-12">
-        <h1 class="text-4xl font-bold sm:text-5xl" style="color: var(--text-primary);">
-            Slide Presentations
-        </h1>
-        <p class="mt-4 text-xl max-w-2xl mx-auto" style="color: var(--text-secondary);">
-            Presentations and talks
-        </p>
-    </div>
+    <header class="page-header mb-8">
+        <h1>Slides</h1>
+        <p>Presentations and talks.</p>
+    </header>
 
         {{if .Slides.Slides}}
             <!-- Slides Grid -->
@@ -40,7 +36,7 @@
                             </h3>
                             <div class="flex items-center gap-1.5 ml-2 flex-shrink-0">
                                 {{if .PasswordHash}}
-                                <span title="Password protected" class="text-gray-400">{{icon "lock-closed" "w-4 h-4"}}</span>
+                                <span title="Password protected" class="text-gray-400">{{icon "lock" "w-4 h-4"}}</span>
                                 {{end}}
                                 {{if .SlideCount}}
                                 <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-400">{{.SlideCount}} slides</span>
@@ -97,7 +93,7 @@
                                 {{.RelativeTime}}
                             </div>
                             {{if $.IsAdmin}}
-                                <a href="/admin/slides/{{.ID}}/edit" class="font-medium" style="color: var(--accent);">Edit</a>
+                                <a href="/admin/slides/{{.ID}}/edit" class="edit-icon" aria-label="Edit {{.Title}}" title="Edit">{{icon "edit" "w-4 h-4"}}</a>
                             {{end}}
                         </div>
 

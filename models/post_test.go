@@ -278,12 +278,20 @@ func TestPostService_GetTopPostsWithPagination(t *testing.T) {
 		}
 	})
 
+	raw, err := postService.PublishedPosts(3, 0)
+	if err != nil || len(raw.Posts) != 3 || raw.Posts[0].Content == "" || raw.Posts[0].ContentHTML != "" {
+		t.Fatalf("Expected three source posts without previews, got %v, %v", raw, err)
+	}
+
 	// Test first page (limit 3, offset 0)
 	postsList, err := postService.GetTopPostsWithPagination(3, 0)
 	if err != nil {
 		t.Fatalf("GetTopPostsWithPagination() error = %v", err)
 	}
 
+	if len(postsList.Posts) > 0 && (postsList.Posts[0].ContentHTML == "" || postsList.Posts[0].ReadingTime < 1) {
+		t.Error("Expected rendered previews and reading time for the blog")
+	}
 	if len(postsList.Posts) != 3 {
 		t.Errorf("Expected 3 posts on first page, got %d", len(postsList.Posts))
 	}

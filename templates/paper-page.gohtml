@@ -104,8 +104,6 @@
     }
     .paper-link-btn:hover { opacity: 0.85; }
 
-    .edit-link { font-size: 0.8125rem; color: var(--accent); text-decoration: none; font-weight: 500; margin-top: 0.5rem; }
-    .edit-link:hover { text-decoration: underline; }
 
     /* Content sections */
     .paper-section { margin-bottom: 3rem; }
@@ -183,11 +181,11 @@
             <h1>{{.Paper.Title}}</h1>
 
             {{if .Paper.PaperAuthors}}
-            <span class="paper-authors">{{authorLinks .Paper.PaperAuthors ""}}</span>
+            <span class="paper-authors">{{.Paper.PaperAuthors}}</span>
             {{end}}
 
             <span class="paper-venue">
-                {{if .Paper.Conference}}{{publisherLink .Paper.Conference ""}}{{end}}{{if and .Paper.Conference .Paper.PaperYear}} &middot; {{end}}{{if .Paper.PaperYear}}{{.Paper.PaperYear}}{{end}}
+                {{if .Paper.Conference}}{{.Paper.Conference}}{{end}}{{if and .Paper.Conference .Paper.PaperYear}} &middot; {{end}}{{if .Paper.PaperYear}}{{.Paper.PaperYear}}{{end}}
             </span>
 
             {{if .Paper.Rating}}
@@ -205,18 +203,18 @@
             <div class="paper-external-links">
                 {{if .Paper.DOI}}
                 <a href="https://doi.org/{{.Paper.DOI}}" target="_blank" rel="noopener noreferrer" class="paper-link-btn" style="background: var(--surface); color: var(--text-primary); border: 1px solid var(--border-light);">
-                    DOI {{icon "external" "w-4 h-4"}}
+                    DOI {{icon "external-link" "w-4 h-4"}}
                 </a>
                 {{end}}
                 {{if .Paper.ArxivID}}
                 <a href="https://arxiv.org/abs/{{.Paper.ArxivID}}" target="_blank" rel="noopener noreferrer" class="paper-link-btn" style="background: var(--surface); color: var(--text-primary); border: 1px solid var(--border-light);">
-                    arXiv {{icon "external" "w-4 h-4"}}
+                    arXiv {{icon "external-link" "w-4 h-4"}}
                 </a>
                 {{end}}
             </div>
 
             {{if .IsAdmin}}
-            <a class="edit-link" href="/admin/papers/{{.Paper.Slug}}/edit">{{icon "edit" "w-4 h-4"}} Edit Paper</a>
+            <a class="edit-icon" href="/admin/papers/{{.Paper.ID}}/edit" aria-label="Edit paper" title="Edit paper">{{icon "edit" "w-4 h-4"}}</a>
             {{end}}
         </div>
     </div>
@@ -246,16 +244,6 @@
             {{end}}
         </div>
         {{end}}
-    </section>
-    {{end}}
-
-    <!-- My Notes -->
-    {{if .Paper.MyNotesHTML}}
-    <section class="paper-section">
-        <h2 class="paper-section-title">My Notes</h2>
-        <div class="paper-content">
-            {{.Paper.MyNotesHTML}}
-        </div>
     </section>
     {{end}}
 

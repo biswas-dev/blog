@@ -234,11 +234,11 @@ $SSH_CMD "bash -s" <<REMOTE_EOF
       FILE_VERSION=\$(basename "\$f" | grep -o '^[0-9]*')
       if [ "\$FILE_VERSION" -gt "\$CURRENT_VERSION" ] 2>/dev/null; then
         docker cp "\$f" blog-postgres:/tmp/migration.sql
-        if docker exec blog-postgres psql -U blog -d blog -f /tmp/migration.sql; then
+        if docker exec blog-postgres psql -U blog -d blog -v ON_ERROR_STOP=1 -f /tmp/migration.sql; then
           docker exec blog-postgres psql -U blog -d blog -c "DELETE FROM schema_migrations; INSERT INTO schema_migrations (version, dirty) VALUES (\$FILE_VERSION, false);"
         else
           docker exec blog-postgres psql -U blog -d blog -c "DELETE FROM schema_migrations; INSERT INTO schema_migrations (version, dirty) VALUES (\$FILE_VERSION, true);"
-          break
+          exit 1
         fi
       fi
     done
