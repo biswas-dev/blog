@@ -307,6 +307,17 @@ func TestSlideService_GetPublishedSlides(t *testing.T) {
 		slideService.Delete(draft.ID)
 	})
 
+	other := SeedUser(t, db, "coauthor@example.org", "deckcoauthor", "test", RoleEditor)
+	t.Cleanup(func() { CleanupUser(t, db, other) })
+	category := SeedCategory(t, db, "Slide list category")
+	t.Cleanup(func() { CleanupCategory(t, db, category) })
+	if _, err := db.Exec("INSERT INTO slide_categories (slide_id, category_id) VALUES ($1, $2)", published1.ID, category); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec("INSERT INTO slide_contributors (slide_id,user_id) VALUES ($1,$2),($1,$3) ON CONFLICT DO NOTHING", published1.ID, userID, other); err != nil {
+		t.Fatal(err)
+	}
+
 	// Get published slides
 	slidesList, err := slideService.GetPublishedSlides()
 	if err != nil {
@@ -321,6 +332,12 @@ func TestSlideService_GetPublishedSlides(t *testing.T) {
 	for _, slide := range slidesList.Slides {
 		if slide.ID == published1.ID {
 			foundPublished1 = true
+			if len(slide.Categories) != 1 || slide.Categories[0].ID != category || slide.Categories[0].CreatedAt.IsZero() {
+				t.Error("missing slide category")
+			}
+			if len(slide.Contributors) != 1 || slide.Contributors[0].UserID != other {
+				t.Error("expected only the co-author")
+			}
 		}
 		if slide.ID == published2.ID {
 			foundPublished2 = true

@@ -2,6 +2,7 @@ package models
 
 import (
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"html/template"
 	"os"
@@ -191,18 +192,35 @@ func (ss *SlideService) GetByID(id int) (*Slide, error) {
 
 // GetPublishedSlides retrieves all published slides
 func (ss *SlideService) GetPublishedSlides() (*SlidesList, error) {
+	return ss.listSlides(true)
+}
+
+// Aggregate the two relationships separately so each slide appears once.
+func (ss *SlideService) listSlides(publishedOnly bool) (*SlidesList, error) {
 	list := SlidesList{}
 
 	query := `SELECT s.slide_id, s.user_id, u.username, COALESCE(NULLIF(u.full_name, ''), u.username),
 	                 COALESCE(u.profile_picture_url, ''),
 	                 s.title, s.slug, s.content_file_path, s.is_published,
 	                 COALESCE(s.password_hash, ''), COALESCE(s.description, ''), COALESCE(s.featured_image_url, ''), COALESCE(s.slide_count, 0),
-	                 s.created_at, s.updated_at
+	                 s.created_at, s.updated_at,
+                 (SELECT json_agg(json_build_object('id', c.category_id, 'name', c.category_name,
+                           'created_at', c.created_at AT TIME ZONE 'UTC'))
+                  FROM slide_categories sc JOIN categories c USING (category_id)
+                  WHERE sc.slide_id = s.slide_id),
+                 (SELECT json_agg(json_build_object('UserID', a.user_id, 'Username', a.username,
+                           'FullName', COALESCE(NULLIF(a.full_name, ''), a.username),
+                           'AvatarURL', COALESCE(a.profile_picture_url, '')) ORDER BY sc.first_contributed_at)
+                  FROM slide_contributors sc JOIN users a USING (user_id)
+                  WHERE sc.slide_id = s.slide_id AND sc.user_id <> s.user_id
+                    AND lower(a.username) <> lower(u.username)
+                    AND lower(COALESCE(NULLIF(a.full_name, ''), a.username)) <>
+                        lower(COALESCE(NULLIF(u.full_name, ''), u.username)))
 			  FROM Slides s
 			  JOIN Users u ON s.user_id = u.user_id
-			  WHERE s.is_published = true ORDER BY s.created_at DESC`
+			  WHERE (NOT $1::boolean OR s.is_published) ORDER BY s.created_at DESC`
 
-	rows, err := ss.DB.Query(query)
+	rows, err := ss.DB.Query(query, publishedOnly)
 	if err != nil {
 		return &list, fmt.Errorf("failed to query slides: %v", err)
 	}
@@ -210,26 +228,29 @@ func (ss *SlideService) GetPublishedSlides() (*SlidesList, error) {
 
 	for rows.Next() {
 		var slide Slide
+		var categories, contributors []byte
 		err := rows.Scan(&slide.ID, &slide.UserID, &slide.Username, &slide.AuthorDisplayName,
 			&slide.AuthorAvatarURL,
 			&slide.Title, &slide.Slug, &slide.ContentFilePath, &slide.IsPublished,
 			&slide.PasswordHash, &slide.Description, &slide.FeaturedImageURL, &slide.SlideCount,
-			&slide.CreatedAt, &slide.UpdatedAt)
+			&slide.CreatedAt, &slide.UpdatedAt, &categories, &contributors)
 		if err != nil {
 			return &list, fmt.Errorf("failed to scan slide: %v", err)
+		}
+		if categories != nil {
+			if err := json.Unmarshal(categories, &slide.Categories); err != nil {
+				return nil, fmt.Errorf("slide categories: %w", err)
+			}
+		}
+		if contributors != nil {
+			if err := json.Unmarshal(contributors, &slide.Contributors); err != nil {
+				return nil, fmt.Errorf("slide contributors: %w", err)
+			}
 		}
 		list.Slides = append(list.Slides, slide)
 	}
 
-	// Batch-load categories and contributors for all slides
-	if err := ss.loadCategoriesForSlides(list.Slides); err != nil {
-		return &list, err
-	}
-	if err := ss.loadContributorsForSlides(list.Slides); err != nil {
-		return &list, err
-	}
-
-	return &list, nil
+	return &list, rows.Err()
 }
 
 // GetPublishedSlidesByCategory returns published slides that belong to a specific category.
@@ -301,45 +322,7 @@ func (ss *SlideService) GetPublishedSlidesByUser(userID int) ([]Slide, error) {
 
 // GetAllSlides retrieves all slides (for admin)
 func (ss *SlideService) GetAllSlides() (*SlidesList, error) {
-	list := SlidesList{}
-
-	query := `SELECT s.slide_id, s.user_id, u.username, COALESCE(NULLIF(u.full_name, ''), u.username),
-	                 COALESCE(u.profile_picture_url, ''),
-	                 s.title, s.slug, s.content_file_path, s.is_published,
-	                 COALESCE(s.password_hash, ''), COALESCE(s.description, ''), COALESCE(s.featured_image_url, ''), COALESCE(s.slide_count, 0),
-	                 s.created_at, s.updated_at
-			  FROM Slides s
-			  JOIN Users u ON s.user_id = u.user_id
-			  ORDER BY s.created_at DESC`
-
-	rows, err := ss.DB.Query(query)
-	if err != nil {
-		return &list, fmt.Errorf("failed to query slides: %v", err)
-	}
-	defer rows.Close()
-
-	for rows.Next() {
-		var slide Slide
-		err := rows.Scan(&slide.ID, &slide.UserID, &slide.Username, &slide.AuthorDisplayName,
-			&slide.AuthorAvatarURL,
-			&slide.Title, &slide.Slug, &slide.ContentFilePath, &slide.IsPublished,
-			&slide.PasswordHash, &slide.Description, &slide.FeaturedImageURL, &slide.SlideCount,
-			&slide.CreatedAt, &slide.UpdatedAt)
-		if err != nil {
-			return &list, fmt.Errorf("failed to scan slide: %v", err)
-		}
-		list.Slides = append(list.Slides, slide)
-	}
-
-	// Batch-load categories and contributors for all slides
-	if err := ss.loadCategoriesForSlides(list.Slides); err != nil {
-		return &list, err
-	}
-	if err := ss.loadContributorsForSlides(list.Slides); err != nil {
-		return &list, err
-	}
-
-	return &list, nil
+	return ss.listSlides(false)
 }
 
 // Update updates an existing slide
@@ -562,53 +545,6 @@ func (s *Slide) CheckPassword(plaintext string) bool {
 		return true
 	}
 	return bcrypt.CompareHashAndPassword([]byte(s.PasswordHash), []byte(plaintext)) == nil
-}
-
-// loadContributorsForSlides batch-loads contributors for all slides in a single query.
-func (ss *SlideService) loadContributorsForSlides(slides []Slide) error {
-	if len(slides) == 0 {
-		return nil
-	}
-	ids := make([]int, len(slides))
-	idIdx := make(map[int][]int)
-	for i, s := range slides {
-		ids[i] = s.ID
-		idIdx[s.ID] = append(idIdx[s.ID], i)
-	}
-
-	// Dedupe co-author pills: exclude the slide's primary author by user_id
-	// AND by username (covers the legacy case where the same person has
-	// two user rows — e.g. an old account and the current one — that would
-	// otherwise both render as "Anshuman Biswas · Anshuman Biswas").
-	rows, err := ss.DB.Query(`
-		SELECT sc.slide_id, u.user_id, u.username, COALESCE(NULLIF(u.full_name, ''), u.username),
-		       COALESCE(u.profile_picture_url, '')
-		FROM slide_contributors sc
-		JOIN Users u ON u.user_id = sc.user_id
-		JOIN Slides s ON s.slide_id = sc.slide_id
-		JOIN Users author ON author.user_id = s.user_id
-		WHERE sc.slide_id = ANY($1)
-		  AND sc.user_id != s.user_id
-		  AND lower(u.username) != lower(author.username)
-		  AND lower(COALESCE(NULLIF(u.full_name, ''), u.username)) != lower(COALESCE(NULLIF(author.full_name, ''), author.username))
-		ORDER BY sc.first_contributed_at ASC
-	`, pq.Array(ids))
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-
-	for rows.Next() {
-		var slideID int
-		var u User
-		if err := rows.Scan(&slideID, &u.UserID, &u.Username, &u.FullName, &u.AvatarURL); err != nil {
-			return err
-		}
-		for _, idx := range idIdx[slideID] {
-			slides[idx].Contributors = append(slides[idx].Contributors, u)
-		}
-	}
-	return rows.Err()
 }
 
 // UpdateSlideCount updates the slide_count column for a slide.
