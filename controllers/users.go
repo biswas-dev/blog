@@ -30,6 +30,7 @@ import (
 	"anshumanbiswas.com/blog/utils"
 	gowiki "github.com/anchoo2kewl/go-wiki"
 	"github.com/go-chi/chi/v5"
+	"github.com/gorilla/csrf"
 )
 
 const (
@@ -46,6 +47,7 @@ var (
 
 func (u Users) New(w http.ResponseWriter, r *http.Request) {
 	var data struct {
+		CSRFField        template.HTML
 		Email            string
 		Username         string
 		LoggedIn         bool
@@ -65,11 +67,13 @@ func (u Users) New(w http.ResponseWriter, r *http.Request) {
 	data.Description = "Sign up for Anshuman Biswas Blog"
 	data.CurrentPage = "signup"
 	data.UserPermissions = models.GetPermissions(models.RoleCommenter)
+	data.CSRFField = csrf.TemplateField(r)
 	u.Templates.New.Execute(w, r, data)
 }
 
 func (u Users) Disabled(w http.ResponseWriter, r *http.Request) {
 	var data struct {
+		CSRFField        template.HTML
 		Email            string
 		LoggedIn         bool
 		IsSignupDisabled bool
@@ -89,6 +93,7 @@ func (u Users) Disabled(w http.ResponseWriter, r *http.Request) {
 	data.CurrentPage = "signup"
 	data.Username = ""
 	data.UserPermissions = models.GetPermissions(models.RoleCommenter)
+	data.CSRFField = csrf.TemplateField(r)
 	u.Templates.New.Execute(w, r, data)
 }
 
@@ -714,39 +719,63 @@ func (u Users) ListUploadedImages(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (u Users) GetTopPosts() (*models.PostsList, error) {
-	return u.PostService.GetTopPosts()
+func normalizeCovers(posts *models.PostsList) {
+	for i := range posts.Posts {
+		p := &posts.Posts[i]
+		if p.FeaturedImageURL != "" && !strings.HasPrefix(p.FeaturedImageURL, "http") && !strings.HasPrefix(p.FeaturedImageURL, staticPrefix) {
+			if p.FeaturedImageURL == "image.jpg" {
+				p.FeaturedImageURL = ""
+			} else {
+				p.FeaturedImageURL = staticPrefix + p.FeaturedImageURL
+			}
+		}
+	}
 }
+
 
 func (u Users) Home(w http.ResponseWriter, r *http.Request) {
 
 	var data struct {
-		Email           string
-		LoggedIn        bool
-		Posts           *models.PostsList
-		Username        string
-		IsAdmin         bool
-		SignupDisabled  bool
-		Description     string
-		CurrentPage     string
-		UserPermissions models.UserPermissions
+		Page, NextOffset int
+		HasNext          bool
+		Email            string
+		LoggedIn         bool
+		Posts            *models.PostsList
+		Username         string
+		IsAdmin          bool
+		SignupDisabled   bool
+		Description      string
+		CurrentPage      string
+		UserPermissions  models.UserPermissions
 	}
 
-	posts, _ := u.GetTopPosts()
-
-	// Normalize featured image URLs for display
-	if posts != nil {
-		for i := range posts.Posts {
-			p := &posts.Posts[i]
-			if p.FeaturedImageURL != "" && !strings.HasPrefix(p.FeaturedImageURL, "http") && !strings.HasPrefix(p.FeaturedImageURL, staticPrefix) {
-				if p.FeaturedImageURL == "image.jpg" {
-					p.FeaturedImageURL = ""
-				} else {
-					p.FeaturedImageURL = staticPrefix + p.FeaturedImageURL
-				}
-			}
+	const pageSize = 5
+	data.Page = 1
+	if raw := r.URL.Query().Get("page"); raw != "" {
+		page, err := strconv.ParseUint(raw, 10, 32)
+		if err != nil || page == 0 || page > uint64(^uint(0)>>1)/pageSize {
+			http.NotFound(w, r)
+			return
 		}
+		data.Page = int(page)
 	}
+	data.NextOffset = data.Page * pageSize
+	posts, err := u.PostService.GetTopPostsWithPagination(pageSize+1, data.NextOffset-pageSize)
+	if err != nil {
+		http.Error(w, "Failed to load posts", http.StatusInternalServerError)
+		return
+	}
+	if data.Page > 1 && len(posts.Posts) == 0 {
+		http.NotFound(w, r)
+		return
+	}
+	if len(posts.Posts) > pageSize {
+		data.HasNext = true
+		posts.Posts = posts.Posts[:pageSize]
+	}
+	w.Header().Add("Vary", "Cookie")
+
+	normalizeCovers(posts)
 
 	// Get signup disabled setting from environment
 	isSignupDisabled, _ := strconv.ParseBool(os.Getenv("APP_DISABLE_SIGNUP"))
@@ -795,19 +824,7 @@ func (u Users) LoadMorePosts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Normalize featured image URLs for display
-	if posts != nil {
-		for i := range posts.Posts {
-			p := &posts.Posts[i]
-			if p.FeaturedImageURL != "" && !strings.HasPrefix(p.FeaturedImageURL, "http") && !strings.HasPrefix(p.FeaturedImageURL, staticPrefix) {
-				if p.FeaturedImageURL == "image.jpg" {
-					p.FeaturedImageURL = ""
-				} else {
-					p.FeaturedImageURL = staticPrefix + p.FeaturedImageURL
-				}
-			}
-		}
-	}
+	normalizeCovers(posts)
 
 	// Return JSON response
 	w.Header().Set("Content-Type", "application/json")
@@ -1420,6 +1437,7 @@ func (u Users) NewPost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var data struct {
+		CSRFField          template.HTML
 		Email              string
 		LoggedIn           bool
 		Username           string
@@ -1447,6 +1465,7 @@ func (u Users) NewPost(w http.ResponseWriter, r *http.Request) {
 	data.Categories = categories
 	data.SelectedCategories = []int{} // empty for new posts
 	data.EditorHTML = editorHTML
+	data.CSRFField = csrf.TemplateField(r)
 	u.Templates.PostEditor.Execute(w, r, data)
 }
 
@@ -1569,6 +1588,7 @@ func (u Users) EditPost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var data struct {
+		CSRFField          template.HTML
 		Email              string
 		LoggedIn           bool
 		Username           string
@@ -1596,6 +1616,7 @@ func (u Users) EditPost(w http.ResponseWriter, r *http.Request) {
 	data.Categories = categories
 	data.SelectedCategories = selectedCategories
 	data.EditorHTML = editorHTML
+	data.CSRFField = csrf.TemplateField(r)
 	u.Templates.PostEditor.Execute(w, r, data)
 }
 

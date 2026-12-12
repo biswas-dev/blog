@@ -8,7 +8,7 @@
   </div>
 
   <form method="POST" action="{{if eq .Mode "edit"}}/admin/guides/{{.Guide.ID}}{{else}}/admin/guides{{end}}">
-    {{csrfField}}
+    {{.CSRFField}}
     <div class="editor-layout">
 
       <!-- Sidebar: slug, description, featured image, categories, publish -->

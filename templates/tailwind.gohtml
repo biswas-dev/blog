@@ -4,17 +4,16 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    {{block "meta-description" .}}<meta name="description" content="Anshuman Biswas - Cybersecurity, AI agents, and cloud engineering" />{{end}}
-    {{block "meta-robots" .}}<meta name="robots" content="index, follow" />{{end}}
-    {{block "head-extra" .}}{{end}}
+    {{block "meta-description" .}}<meta name="description" content="{{block "summary" .}}Cybersecurity, AI agents, and cloud engineering by Anshuman Biswas{{end}}" />{{end}}
+    {{block "meta-robots" .}}<meta name="robots" content="index, follow, max-image-preview:large" />{{end}}
     <meta name="author" content="Anshuman Biswas" />
 
     <!-- Open Graph / Social sharing -->
     {{block "og-meta" .}}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Anshuman Biswas" />
-    <meta property="og:title" content="Anshuman Biswas - Engineering Insights" />
-    <meta property="og:description" content="Cybersecurity, AI agents, and cloud engineering" />
+    <meta property="og:title" content="{{template "page-title" .}}" />
+    <meta property="og:description" content="{{template "summary" .}}" />
     {{end}}
 
     <!-- Favicon -->
@@ -25,15 +24,14 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/static/favicon.svg" />
 
     <!-- Canonical URL -->
-    {{block "canonical" .}}<link rel="canonical" href="https://anshumanbiswas.com/" />{{end}}
+    {{block "canonical" .}}{{end}}
 
-    <!-- Resource hints (only for third-party origins actually used) -->
-    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-    <link rel="alternate" type="application/rss+xml" title="Anshuman Biswas - Engineering Insights" href="/rss">
+    <link rel="alternate" type="application/rss+xml" title="{{template "page-title" .}}" href="/rss">
 
     <!-- Styles — minified, served with 1-year immutable cache -->
-    <link rel="stylesheet" href="/static/css/theme.min.css?v=2026-12-12" />
+    <link rel="stylesheet" href="/static/css/theme.min.css?v=2026-12-12b" />
 
+    {{block "head-extra" .}}{{end}}
     <!-- Dark mode script — runs before paint to prevent flash -->
     <script>
         const savedTheme = localStorage.getItem('theme') ||
@@ -376,35 +374,6 @@
     <!-- Reader engagement tracker (time on page, scroll depth, section attention) -->
     <script src="/static/js/engagement.js?v=2026-04-04c" defer></script>
 
-    <!-- go-draw embed scroll guard: block pointer events on diagram iframes
-         until the reader has hovered for 5 seconds, so normal page scrolling
-         isn't hijacked when the cursor passes over an embedded drawing. -->
-    <style>.godraw-embed iframe { pointer-events: none; transition: opacity 0.2s; }
-           .godraw-embed.draw-active iframe { pointer-events: auto; }
-           .godraw-embed .draw-hover-hint { position:absolute; top:8px; left:50%; transform:translateX(-50%);
-             padding:6px 14px; border-radius:999px; font-size:12px; color:#fff; background:rgba(0,0,0,0.6);
-             backdrop-filter:blur(4px); pointer-events:none; opacity:0; transition:opacity 0.15s; z-index:3;
-             display:flex; align-items:center; gap:8px; font-weight:500; white-space:nowrap; }
-           .godraw-embed:hover .draw-hover-hint { opacity:1; }
-           .godraw-embed.draw-active .draw-hover-hint { opacity:0; }
-           .godraw-embed .draw-hover-ring { width:14px; height:14px; position:relative; }
-           .godraw-embed .draw-hover-ring svg { width:100%; height:100%; transform:rotate(-90deg); }
-           .godraw-embed .draw-hover-ring circle { fill:none; stroke-width:2; stroke-linecap:round; }
-           .godraw-embed .draw-hover-ring .draw-ring-bg { stroke:rgba(255,255,255,0.25); }
-           .godraw-embed .draw-hover-ring .draw-ring-fg { stroke:#fff; transition:stroke-dashoffset 0.1s linear; }
-           /* Touch: tap-to-activate shield sits on top of the iframe. */
-           .godraw-embed .draw-tap-shield { position:absolute; inset:0; z-index:2; background:transparent;
-             display:flex; align-items:flex-start; justify-content:center; padding-top:12px;
-             cursor:pointer; -webkit-tap-highlight-color:transparent; }
-           .godraw-embed.draw-active .draw-tap-shield { display:none; }
-           .godraw-embed .draw-tap-shield .draw-tap-pill { padding:8px 16px; border-radius:999px; font-size:13px;
-             color:#fff; background:rgba(0,0,0,0.7); backdrop-filter:blur(4px); font-weight:500;
-             box-shadow:0 2px 8px rgba(0,0,0,0.3); pointer-events:none; white-space:nowrap; }
-           .godraw-embed .draw-tap-close { position:absolute; top:8px; right:8px; width:34px; height:34px; z-index:4;
-             border-radius:999px; background:rgba(0,0,0,0.7); color:#fff; border:none; cursor:pointer;
-             display:none; align-items:center; justify-content:center; font-size:20px; line-height:1; padding:0;
-             box-shadow:0 2px 8px rgba(0,0,0,0.3); -webkit-tap-highlight-color:transparent; }
-           .godraw-embed.draw-active .draw-tap-close { display:flex; }</style>
     <script src="/static/js/site.js?v=2026-11-21"></script>
 
     <!-- Keyboard navigation (j/k for sections, / for search) -->

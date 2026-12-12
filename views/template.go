@@ -8,12 +8,14 @@ import (
 	"io/fs"
 	"log"
 	"net/http"
+	"net/url"
 	"path/filepath"
 	"reflect"
 	"strings"
+	"sync"
 
 	"anshumanbiswas.com/blog/icons"
-	"github.com/gorilla/csrf"
+	"anshumanbiswas.com/blog/utils"
 )
 
 // SiteConfigFunc is a package-level hook that templates call via the
@@ -36,9 +38,9 @@ func ParseFS(fs fs.FS, patterns ...string) (Template, error) {
 	tpl := template.New(filepath.Base(patterns[0]))
 	tpl = tpl.Funcs(
 		template.FuncMap{
-			"csrfField": func() template.HTML {
-				return `<input type="hidden" />`
-			},
+			"publicImage": utils.PublicImage,
+			"isoDate":     utils.ISODate,
+			"pathPart":    url.PathEscape,
 			"contains": func(s, substr string) bool {
 				return strings.Contains(s, substr)
 			},
@@ -205,29 +207,22 @@ func ParseFS(fs fs.FS, patterns ...string) (Template, error) {
 	}, nil
 }
 
+var pageBuffers = sync.Pool{New: func() any { return new(bytes.Buffer) }}
+
 func (t Template) Execute(w http.ResponseWriter, r *http.Request, data interface{}) {
-	tpl, err := t.htmlTpl.Clone()
-	if err != nil {
-		log.Printf("cloning template: %v", err)
-		http.Error(w, "There was an error rendering the page.", http.StatusInternalServerError)
-		return
-	}
-	// Only re-register csrfField since it needs the per-request *http.Request.
-	// All other funcs (contains, upper, add, initial, where) are already registered at parse time.
-	tpl = tpl.Funcs(
-		template.FuncMap{
-			"csrfField": func() template.HTML {
-				return csrf.TemplateField(r)
-			},
-		},
-	)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	var buf bytes.Buffer
-	err = tpl.Execute(&buf, data)
+	buf := pageBuffers.Get().(*bytes.Buffer)
+	defer func() {
+		if buf.Cap() <= 256<<10 {
+			buf.Reset()
+			pageBuffers.Put(buf)
+		}
+	}()
+	err := t.htmlTpl.Execute(buf, data)
 	if err != nil {
 		log.Printf("executing template: %v", err)
 		http.Error(w, "There was an error executing the template.", http.StatusInternalServerError)
 		return
 	}
-	io.Copy(w, &buf)
+	_, _ = io.Copy(w, buf)
 }

@@ -3,6 +3,7 @@ package controllers
 import (
 	"errors"
 	"fmt"
+	"html/template"
 	"log"
 	"net/http"
 	"os"
@@ -13,6 +14,7 @@ import (
 	"anshumanbiswas.com/blog/utils"
 	"anshumanbiswas.com/blog/views"
 	"github.com/go-chi/chi/v5"
+	"github.com/gorilla/csrf"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -25,7 +27,6 @@ type Slides struct {
 		SlideDeck     views.Template
 	}
 	SlideService        *models.SlideService
-	SlideVersionService *models.SlideVersionService
 	SessionService      *models.SessionService
 	CategoryService     *models.CategoryService
 	APITokenService     *models.APITokenService
@@ -59,6 +60,7 @@ func (s Slides) AdminSlides(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data := struct {
+		CSRFField       template.HTML
 		LoggedIn        bool
 		Username        string
 		IsAdmin         bool
@@ -80,6 +82,7 @@ func (s Slides) AdminSlides(w http.ResponseWriter, r *http.Request) {
 		UserPermissions: models.GetPermissions(user.Role),
 	}
 
+	data.CSRFField = csrf.TemplateField(r)
 	s.Templates.AdminSlides.Execute(w, r, data)
 }
 
@@ -187,6 +190,7 @@ func (s Slides) EditSlide(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data := struct {
+		CSRFField       template.HTML
 		LoggedIn        bool
 		Username        string
 		IsAdmin         bool
@@ -210,6 +214,7 @@ func (s Slides) EditSlide(w http.ResponseWriter, r *http.Request) {
 		UserPermissions: models.GetPermissions(user.Role),
 	}
 
+	data.CSRFField = csrf.TemplateField(r)
 	s.Templates.SlideEditor.Execute(w, r, data)
 }
 
@@ -367,12 +372,6 @@ func (s Slides) ViewSlide(w http.ResponseWriter, r *http.Request) {
 		log.Printf("Error fetching slide: %v", err)
 		http.Error(w, "Slide not found", http.StatusNotFound)
 		return
-	}
-
-	// Load contributors
-	if s.SlideVersionService != nil {
-		contributors, _ := s.SlideVersionService.GetContributors(slide.ID)
-		slide.Contributors = contributors
 	}
 
 	// Published/editor and password checks.

@@ -23,7 +23,7 @@
   .meta-cover-row button { font-size:11px; padding:4px 8px; }
 </style>
 <form id="slide-form" method="POST" action="/admin/slides/{{.Slide.ID}}" style="height:calc(100vh - 64px);overflow:auto;display:flex;flex-direction:column">
-  {{csrfField}}
+  {{.CSRFField}}
   <input type="hidden" name="metadata" value="{{.Slide.SlideMetadata}}">
 
   <div class="slide-meta-strip">

@@ -10,7 +10,6 @@ import (
 )
 
 // TrackingMiddleware records page views for every GET request.
-// It calls next.ServeHTTP first (zero added latency) then records asynchronously.
 // If crawlerRules is non-nil, blocked crawlers receive 429 before the request is served.
 func TrackingMiddleware(analyticsService *models.AnalyticsService, sessionService *models.SessionService, crawlerRules ...*models.CrawlerRuleService) func(http.Handler) http.Handler {
 	var rules *models.CrawlerRuleService
@@ -29,7 +28,9 @@ func TrackingMiddleware(analyticsService *models.AnalyticsService, sessionServic
 				}
 			}
 
-			// Serve the request first — no latency added
+			if r.Method == http.MethodGet && r.Header.Get("Cookie") != "" && !strings.HasPrefix(r.URL.Path, "/static/") {
+				r = utils.WithSessionLookup(r, sessionService)
+			}
 			next.ServeHTTP(w, r)
 
 			// Only track GET requests

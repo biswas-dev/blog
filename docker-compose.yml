@@ -66,19 +66,19 @@ services:
     restart: unless-stopped
 
   postgres:
-    image: postgres:15-alpine
+    image: postgres:19-alpine
     container_name: blog-postgres
     environment:
       - POSTGRES_USER=blog
       - POSTGRES_PASSWORD=${PG_PASSWORD:-secureprodpassword123}
       - POSTGRES_DB=blog
     volumes:
-      - blog-postgres-data:/var/lib/postgresql/data
+      - blog-postgres-19-data:/var/lib/postgresql
     networks:
       - blog-network
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U blog"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U blog"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -158,7 +158,7 @@ services:
       com.datadoghq.ad.logs: '[{"source":"go","service":"blog"}]'
 
 volumes:
-  blog-postgres-data:
+  blog-postgres-19-data:
     external: true
   blog-draw-data:
   blog-uploads:

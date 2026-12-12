@@ -1,4 +1,9 @@
+{{define "page-title"}}{{.ProfileUser.DisplayName}} | Engineering Insights{{end}}
+{{define "summary"}}Articles, guides and presentations by {{.ProfileUser.DisplayName}}.{{end}}
 {{define "canonical"}}<link rel="canonical" href="https://anshumanbiswas.com/users/{{.ProfileUser.Username}}" />{{end}}
+{{define "head-extra"}}<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"ProfilePage","mainEntity":{"@type":"Person","@id":"https://anshumanbiswas.com/users/{{.ProfileUser.Username}}#person","name":"{{.ProfileUser.DisplayName}}","url":"https://anshumanbiswas.com/users/{{.ProfileUser.Username}}"}}
+</script>{{end}}
 {{template "modern-header" .}}
 
 <style>

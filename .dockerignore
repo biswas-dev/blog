@@ -1,0 +1,8 @@
+.git
+.env*
+graphify-out
+node_modules
+logs
+.github
+.claude
+static/vendor

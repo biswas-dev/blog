@@ -5,9 +5,9 @@
     "test": "npm run test:go && npm run test:playwright"
   },
   "dependencies": {
-    "playwright": "^1.55.1"
+    "playwright": "^1.66.0"
   },
   "devDependencies": {
-    "@playwright/test": "^1.55.1"
+    "@playwright/test": "^1.66.0"
   }
 }
