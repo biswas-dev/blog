@@ -105,6 +105,9 @@ jobs:
           go-version-file: go.mod
           cache: true
 
+      - name: Test PostgreSQL volume checks
+        run: bash deployment/scripts/check-postgres-test.sh
+
       - name: Run database migrations
         run: |
           ARCH=$(uname -m)

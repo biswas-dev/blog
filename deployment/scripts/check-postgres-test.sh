@@ -34,6 +34,7 @@ check legacy fail
 check old fail
 mkdir -p "$root/cluster/19/docker"
 echo 15 > "$root/cluster/19/docker/PG_VERSION"
+check fresh-dirty fail
 check migrated fail
 echo 19 > "$root/cluster/19/docker/PG_VERSION"
 check migrated ok
