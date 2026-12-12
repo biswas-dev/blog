@@ -2,6 +2,7 @@ package models
 
 import (
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"hash/maphash"
 	"html/template"
@@ -18,9 +19,12 @@ import (
 
 // Bound retained Markdown and HTML even when posts are edited frequently.
 var renderSeed = maphash.MakeSeed()
-var renderCache [256]struct {
+var renderCache = make(textCache, 256)
+var previewCache = make(textCache, 64)
+
+type textCache []struct {
 	sync.RWMutex
-	source, html string
+	source, result string
 }
 
 const friendlyDateFormat = "January 2, 2006"
@@ -64,7 +68,12 @@ func (pp *PostService) GetTopPosts() (*PostsList, error) {
 func (pp *PostService) PublishedPosts(limit, offset int) (*PostsList, error) {
 	list := PostsList{}
 
-	query := `SELECT p.post_id, p.user_id, u.username, COALESCE(NULLIF(u.full_name, ''), u.username), p.category_id, p.title, p.content, p.slug, p.publication_date, p.last_edit_date, p.is_published, p.featured_image_url, p.created_at, p.featured FROM posts p JOIN users u ON p.user_id = u.user_id WHERE p.is_published = true ORDER BY p.created_at DESC, p.post_id DESC LIMIT $1 OFFSET $2`
+	query := `SELECT p.post_id, p.user_id, u.username, COALESCE(NULLIF(u.full_name, ''), u.username), p.category_id, p.title, p.content, p.slug, p.publication_date, p.last_edit_date, p.is_published, p.featured_image_url, p.created_at, p.featured,
+           (SELECT json_agg(json_build_object('id', c.category_id, 'name', c.category_name,
+                     'created_at', c.created_at AT TIME ZONE 'UTC'))
+            FROM post_categories pc JOIN categories c USING (category_id)
+            WHERE pc.post_id = p.post_id)
+           FROM posts p JOIN users u ON p.user_id = u.user_id WHERE p.is_published = true ORDER BY p.created_at DESC, p.post_id DESC LIMIT $1 OFFSET $2`
 	rows, err := pp.DB.Query(query, limit, offset)
 	if err != nil {
 		return nil, fmt.Errorf("query paginated posts: %w", err)
@@ -73,22 +82,23 @@ func (pp *PostService) PublishedPosts(limit, offset int) (*PostsList, error) {
 
 	for rows.Next() {
 		var post Post
-		err := rows.Scan(&post.ID, &post.UserID, &post.Username, &post.AuthorDisplayName, &post.CategoryID, &post.Title, &post.Content, &post.Slug, &post.PublicationDate, &post.LastEditDate, &post.IsPublished, &post.FeaturedImageURL, &post.CreatedAt, &post.Featured)
+		var categories []byte
+		err := rows.Scan(&post.ID, &post.UserID, &post.Username, &post.AuthorDisplayName, &post.CategoryID, &post.Title, &post.Content, &post.Slug, &post.PublicationDate, &post.LastEditDate, &post.IsPublished, &post.FeaturedImageURL, &post.CreatedAt, &post.Featured, &categories)
 		if err != nil {
 			return nil, fmt.Errorf("scan paginated posts: %w", err)
 		}
 
+		if categories != nil {
+			if err := json.Unmarshal(categories, &post.Categories); err != nil {
+				return nil, fmt.Errorf("post categories: %w", err)
+			}
+		}
 		formatPostDates(&post)
 		list.Posts = append(list.Posts, post)
 	}
 
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("get paginated posts: %w", err)
-	}
-
-	// Batch-load categories for all posts
-	if err := pp.loadCategoriesForPosts(list.Posts); err != nil {
-		return nil, fmt.Errorf("load categories: %w", err)
 	}
 
 	return &list, nil
@@ -324,6 +334,10 @@ func formatPostDates(post *Post) {
 // Markdown structure (numbers, bullets, headings) by cutting on paragraph/line
 // boundaries rather than stripping formatting markers first.
 func previewContentRaw(content string) string {
+	return previewCache.get(content, buildPreview)
+}
+
+func buildPreview(content string) string {
 	// Check for read-more marker first
 	if previewBeforeMore := findContentBeforeMoreTag(content); previewBeforeMore != "" {
 		return previewBeforeMore
@@ -531,17 +545,23 @@ func stripDrawEditMode(html string) string {
 // Results are memoized in renderCache to avoid re-running the markdown
 // pipeline on repeated requests for the same content.
 func RenderContent(content string) string {
-	entry := &renderCache[maphash.String(renderSeed, content)%uint64(len(renderCache))]
+	return renderCache.get(content, func(source string) string {
+		return stripDrawEditMode(defaultWiki.RenderContent(source))
+	})
+}
+
+func (cache textCache) get(content string, build func(string) string) string {
+	entry := &cache[maphash.String(renderSeed, content)%uint64(len(cache))]
 	entry.RLock()
-	hit, cached := entry.source == content && entry.html != "", entry.html
+	hit, cached := entry.source == content && entry.result != "", entry.result
 	entry.RUnlock()
 	if hit {
 		return cached
 	}
-	result := stripDrawEditMode(defaultWiki.RenderContent(content))
+	result := build(content)
 	if len(content)+len(result) <= 256<<10 {
 		entry.Lock()
-		entry.source, entry.html = strings.Clone(content), result
+		entry.source, entry.result = strings.Clone(content), strings.Clone(result)
 		entry.Unlock()
 	}
 	return result
