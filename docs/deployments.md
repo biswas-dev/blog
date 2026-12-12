@@ -32,13 +32,13 @@ export $(cat .env | xargs)
 ### Postgres via Docker
 
 ```
-docker volume create postgres-volume
+docker volume create postgres-19-volume
 docker run --name pg \
   -e POSTGRES_PASSWORD=$PG_PASSWORD \
   -e POSTGRES_USER=$PG_USER \
   -p $PG_PORT:5432 \
-  -v postgres-volume:/var/lib/postgresql/data \
-  -d postgres
+  -v postgres-19-volume:/var/lib/postgresql \
+  -d postgres:19-alpine
 ```
 
 Create DB if needed:
@@ -158,3 +158,18 @@ http://localhost:22222/blog/formatting-showcase
 Notes:
 - Listing excerpts: If `<more-->` exists, excerpts show only the text before it; otherwise, the first 40 cleaned words are shown.
 - The marker never appears in preview or the final post.
+
+## PostgreSQL 19 upgrade
+
+Before the first deployment, migrate each existing cluster in a maintenance window.
+Complete staging and UAT before production.
+
+1. Check database roles, extensions, free space and the current volume. Save the current Compose file.
+2. Initialize an isolated PostgreSQL 19 container with a new volume, `blog-postgres-19-data`, at `/var/lib/postgresql`. Use the existing database owner and credentials.
+3. Stop application writes. Use `pg_dump -Fc` on the source database. Keep the archive in a private backup directory.
+4. Restore the archive with `pg_restore --exit-on-error --single-transaction`. Check every table count, sequence state and migration version against the source. Run `ANALYZE`.
+5. Stop both database containers. Start the new Compose database. Check its health, version and data before you restart the app.
+6. Verify the backup checksum and test the site. Keep the original volume for recovery.
+
+If verification fails before writes resume, stop the new database and start the old Compose configuration.
+After writes resume, preserve and reconcile new data before any rollback.

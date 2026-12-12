@@ -462,10 +462,10 @@
         if (typeof marked !== 'undefined' && typeof DOMPurify !== 'undefined') return (mdReady = Promise.resolve());
         mdReady = new Promise(function(resolve) {
             var dp = document.createElement('script');
-            dp.src = 'https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js';
+            dp.src = 'https://cdn.jsdelivr.net/npm/dompurify@3.5.1/dist/purify.min.js';
             dp.onload = function() {
                 var m = document.createElement('script');
-                m.src = 'https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js';
+                m.src = 'https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.umd.js';
                 m.onload = function() {
                     marked.setOptions({ gfm: true, breaks: true });
                     resolve();

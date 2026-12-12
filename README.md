@@ -3,8 +3,8 @@
 # Blog Platform
 
 [![Build Status](https://app.travis-ci.com/anchoo2kewl/blog.svg?branch=main)](https://app.travis-ci.com/anchoo2kewl/blog)
-[![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)](https://go.dev/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Go](https://img.shields.io/badge/Go-1.27.5-00ADD8?logo=go&logoColor=white)](https://go.dev/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-19-336791?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -31,7 +31,7 @@ Modern, fast, and secure blog platform written in Go with role-based access cont
 - **Observability** — OpenTelemetry tracing, Datadog APM integration
 - **Image hosting** — Cloudinary integration for image uploads
 - **Email** — Brevo (Sendinblue) integration for transactional emails
-- **Database** — PostgreSQL with 22 migrations via [golang-migrate](https://github.com/golang-migrate/migrate)
+- **Database** — PostgreSQL with 48 migrations via [golang-migrate](https://github.com/golang-migrate/migrate)
 - **Search** — Full-text post search
 - **External sync** — Pull/push posts between blog instances
 
@@ -39,10 +39,10 @@ Modern, fast, and secure blog platform written in Go with role-based access cont
 
 | Layer | Technology |
 |-------|-----------|
-| Language | Go 1.26 |
+| Language | Go 1.27.5 |
 | HTTP Router | chi v5 |
 | Templates | html/template (embed.FS) |
-| Database | PostgreSQL 16 |
+| Database | PostgreSQL 19 |
 | Migrations | golang-migrate |
 | Auth | bcrypt, session cookies, API tokens, GitHub OAuth |
 | CSS | Tailwind-based custom themes |
@@ -154,7 +154,7 @@ Push to production ──> Tests ───────────────�
 ├── views/             # Template rendering
 ├── templates/         # Embedded HTML templates (tailwind theme)
 ├── themes/            # Alternative themes (modern)
-├── migrations/        # PostgreSQL schema migrations (22 migrations)
+├── migrations/        # PostgreSQL schema migrations (48 migrations)
 ├── tests/             # Playwright E2E tests
 ├── deployment/        # Travis CI deploy scripts, Docker configs
 ├── scripts/           # Dev/ops helper scripts

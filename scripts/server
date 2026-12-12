@@ -20,7 +20,7 @@ DB_PORT=5433
 LOG_DIR="./logs"
 PID_DIR="./pids"
 DOCKER_CONTAINER_NAME="pg"
-DB_VOLUME_NAME="postgres-volume"
+DB_VOLUME_NAME="postgres-19-volume"
 
 # Remote production settings
 REMOTE_SERVER="ubuntu@sonar.taskai.cc"
@@ -210,7 +210,11 @@ start_db() {
         print_status "Creating new PostgreSQL container..."
         
         # Create volume if it doesn't exist
-        if ! docker volume ls | grep -q $DB_VOLUME_NAME; then
+        if ! docker volume inspect "$DB_VOLUME_NAME" >/dev/null 2>&1; then
+            if docker volume inspect postgres-volume >/dev/null 2>&1; then
+                print_error "Restore the old postgres-volume backup into $DB_VOLUME_NAME before first use."
+                return 1
+            fi
             docker volume create $DB_VOLUME_NAME
         fi
         
@@ -218,8 +222,8 @@ start_db() {
             -e POSTGRES_PASSWORD=$PG_PASSWORD \
             -e POSTGRES_USER=$PG_USER \
             -p $PG_PORT:5432 \
-            -v $DB_VOLUME_NAME:/var/lib/postgresql/data \
-            -d postgres > "$LOG_DIR/docker.log" 2>&1
+            -v $DB_VOLUME_NAME:/var/lib/postgresql \
+            -d postgres:19-alpine > "$LOG_DIR/docker.log" 2>&1
     fi
     
     # Wait for startup
@@ -1385,7 +1389,7 @@ ENVEOF
 
 # Build the application
 print_status "Building Go application..."
-GO_VERSION="1.25.0"
+GO_VERSION="1.27.5"
 # Ensure /usr/local/go/bin is on PATH for this session
 export PATH=/usr/local/go/bin:$PATH
 if ! command -v go &> /dev/null || [ "$(go version 2>/dev/null | awk '{print $3}')" != "go${GO_VERSION}" ]; then
@@ -1421,6 +1425,15 @@ go build -o tmp/blog
 
 # Start PostgreSQL database with Docker
 print_status "Starting PostgreSQL database..."
+if docker volume inspect blog-postgres-19-data >/dev/null 2>&1; then
+  docker run --rm --network none --mount type=volume,source=blog-postgres-19-data,target=/cluster,readonly \
+    --entrypoint grep postgres:19-alpine -qx 19 /cluster/19/docker/PG_VERSION
+elif docker volume inspect blog-postgres-data >/dev/null 2>&1 || docker inspect blog-postgres >/dev/null 2>&1; then
+  echo 'Migrate the existing database to PostgreSQL 19 before deployment.' >&2
+  exit 1
+else
+  docker volume create blog-postgres-19-data
+fi
 docker stop blog-postgres || true
 docker rm blog-postgres || true
 
@@ -1431,8 +1444,8 @@ docker run -d \
     -e POSTGRES_USER=blog \
     -e POSTGRES_DB=blog \
     -p 5432:5432 \
-    -v blog-postgres-data:/var/lib/postgresql/data \
-    postgres:15
+    -v blog-postgres-19-data:/var/lib/postgresql \
+    postgres:19-alpine
 
 # Wait for database to be ready
 print_status "Waiting for database to be ready..."

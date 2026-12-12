@@ -131,8 +131,16 @@ $SSH_CMD "bash -s" <<REMOTE_EOF
   # Login to Harbor
   echo '${HARBOR_PASSWORD}' | docker login harbor.biswas.me -u '${HARBOR_USERNAME}' --password-stdin || true
 
-  # Ensure Docker volume exists
-  docker volume inspect blog-postgres-data >/dev/null 2>&1 || docker volume create blog-postgres-data
+  # Refuse to replace a live cluster with an empty database.
+  if docker volume inspect blog-postgres-19-data >/dev/null 2>&1; then
+    docker run --rm --network none --mount type=volume,source=blog-postgres-19-data,target=/cluster,readonly \
+      --entrypoint grep postgres:19-alpine -qx 19 /cluster/19/docker/PG_VERSION
+  elif docker volume inspect blog-postgres-data >/dev/null 2>&1 || docker inspect blog-postgres >/dev/null 2>&1; then
+    echo 'Migrate the existing database to PostgreSQL 19 before deployment.' >&2
+    exit 1
+  else
+    docker volume create blog-postgres-19-data
+  fi
 
   # Setup nginx
   chmod +x $NGINX_SCRIPT
