@@ -119,6 +119,7 @@ $SSH_CMD "mkdir -p $DEPLOY_DIR/scripts $DEPLOY_DIR/migrations"
 
 # SCP compose files, otel config, nginx script, and migrations to the server
 $SCP_CMD docker-compose.yml docker-compose.hub.yml otel-config.yaml "$SERVER_USER@$SERVER_IP:$DEPLOY_DIR/"
+$SCP_CMD deployment/scripts/check-postgres.sh "$SERVER_USER@$SERVER_IP:$DEPLOY_DIR/scripts/"
 $SCP_CMD "$NGINX_SCRIPT" "$SERVER_USER@$SERVER_IP:$DEPLOY_DIR/$NGINX_SCRIPT"
 $SCP_CMD migrations/*.up.sql "$SERVER_USER@$SERVER_IP:$DEPLOY_DIR/migrations/" 2>/dev/null || true
 
@@ -131,16 +132,7 @@ $SSH_CMD "bash -s" <<REMOTE_EOF
   # Login to Harbor
   echo '${HARBOR_PASSWORD}' | docker login harbor.biswas.me -u '${HARBOR_USERNAME}' --password-stdin || true
 
-  # Refuse to replace a live cluster with an empty database.
-  if docker volume inspect blog-postgres-19-data >/dev/null 2>&1; then
-    docker run --rm --network none --mount type=volume,source=blog-postgres-19-data,target=/cluster,readonly \
-      --entrypoint grep postgres:19-alpine -qx 19 /cluster/19/docker/PG_VERSION
-  elif docker volume inspect blog-postgres-data >/dev/null 2>&1 || docker inspect blog-postgres >/dev/null 2>&1; then
-    echo 'Migrate the existing database to PostgreSQL 19 before deployment.' >&2
-    exit 1
-  else
-    docker volume create blog-postgres-19-data
-  fi
+  bash scripts/check-postgres.sh < /dev/null
 
   # Setup nginx
   chmod +x $NGINX_SCRIPT

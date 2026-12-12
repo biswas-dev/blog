@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -eu
+
+# Only a fresh install can start with an empty volume.
+volume=blog-postgres-19-data
+fresh=false
+if ! docker volume inspect blog-postgres-data >/dev/null 2>&1 && ! docker container inspect blog-postgres >/dev/null 2>&1; then
+  fresh=true
+  docker volume create "$volume" >/dev/null
+fi
+
+if ! docker volume inspect "$volume" >/dev/null ||
+  ! docker run --rm --network none --mount "type=volume,source=$volume,target=/cluster,readonly" \
+    --entrypoint sh postgres:19-alpine -ec '
+      if [ "$1" = true ] && [ -z "$(ls -A /cluster)" ]; then exit 0; fi
+      grep -qx 19 /cluster/19/docker/PG_VERSION
+    ' sh "$fresh"; then
+  echo 'Verify the PostgreSQL 19 restore before deployment. Keep the original volume.' >&2
+  exit 1
+fi
