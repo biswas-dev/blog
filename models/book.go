@@ -2,6 +2,7 @@ package models
 
 import (
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"html/template"
 	"strings"
@@ -65,7 +66,11 @@ const bookBaseSelect = `
 	       COALESCE(b.amazon_asin, ''), COALESCE(b.medium, ''), COALESCE(b.ebook_reader, ''),
 	       COALESCE(b.source_name, ''), COALESCE(b.source_url, ''),
 	       b.date_started, b.date_finished,
-	       b.is_published, b.publication_date, b.last_edit_date, b.created_at, b.updated_at
+	       b.is_published, b.publication_date, b.last_edit_date, b.created_at, b.updated_at,
+	       (SELECT json_agg(json_build_object('id', g.genre_id, 'name', g.genre_name,
+	                  'group', g.genre_group, 'created_at', g.created_at AT TIME ZONE 'UTC'))
+	        FROM book_genre_map m JOIN book_genres g USING (genre_id)
+	        WHERE m.book_id = b.book_id)
 	FROM Books b
 	JOIN Users u ON b.user_id = u.user_id`
 
@@ -73,6 +78,7 @@ const bookBaseSelect = `
 func scanBook(scanner interface{ Scan(...interface{}) error }) (Book, error) {
 	var book Book
 	var dateStarted, dateFinished sql.NullTime
+	var genres []byte
 	err := scanner.Scan(
 		&book.ID, &book.UserID, &book.Username, &book.AuthorDisplayName,
 		&book.AuthorAvatarURL,
@@ -83,10 +89,15 @@ func scanBook(scanner interface{ Scan(...interface{}) error }) (Book, error) {
 		&book.AmazonASIN, &book.Medium, &book.EbookReader,
 		&book.SourceName, &book.SourceURL,
 		&dateStarted, &dateFinished,
-		&book.IsPublished, &book.PublicationDate, &book.LastEditDate, &book.CreatedAt, &book.UpdatedAt,
+		&book.IsPublished, &book.PublicationDate, &book.LastEditDate, &book.CreatedAt, &book.UpdatedAt, &genres,
 	)
 	if err != nil {
 		return book, err
+	}
+	if genres != nil {
+		if err := json.Unmarshal(genres, &book.Genres); err != nil {
+			return book, fmt.Errorf("book genres: %w", err)
+		}
 	}
 	if dateStarted.Valid {
 		book.DateStarted = dateStarted.Time.Format("2006-01-02")
@@ -224,12 +235,6 @@ func (bs *BookService) GetByID(id int) (*Book, error) {
 
 	formatBookDates(&book)
 
-	books := []Book{book}
-	if err := bs.loadGenresForBooks(books); err != nil {
-		return nil, fmt.Errorf("load genres: %w", err)
-	}
-	book.Genres = books[0].Genres
-
 	return &book, nil
 }
 
@@ -255,13 +260,6 @@ func (bs *BookService) GetBySlug(slug string) (*Book, error) {
 	if book.ReadingTime < 1 {
 		book.ReadingTime = 1
 	}
-
-	// Load genres
-	books := []Book{book}
-	if err := bs.loadGenresForBooks(books); err != nil {
-		return nil, fmt.Errorf("load genres: %w", err)
-	}
-	book.Genres = books[0].Genres
 
 	return &book, nil
 }
@@ -323,10 +321,6 @@ func (bs *BookService) GetAllBooks() (*BooksList, error) {
 		return nil, fmt.Errorf("iterate all books: %w", err)
 	}
 
-	if err := bs.loadGenresForBooks(list.Books); err != nil {
-		return nil, fmt.Errorf("load genres: %w", err)
-	}
-
 	return &list, nil
 }
 
@@ -368,10 +362,6 @@ func (bs *BookService) GetPublishedBooksByUser(userID int) ([]Book, error) {
 		return nil, fmt.Errorf("iterate books by user: %w", err)
 	}
 
-	if err := bs.loadGenresForBooks(books); err != nil {
-		return nil, fmt.Errorf("load genres: %w", err)
-	}
-
 	return books, nil
 }
 
@@ -408,41 +398,6 @@ func (bs *BookService) UpdateGenres(bookID int, genreIDs []int) error {
 		return bs.AddGenres(bookID, genreIDs)
 	}
 	return nil
-}
-
-// loadGenresForBooks batch-loads genres for all books in a single query.
-func (bs *BookService) loadGenresForBooks(books []Book) error {
-	if len(books) == 0 {
-		return nil
-	}
-	ids := make([]int, len(books))
-	idIdx := make(map[int][]int)
-	for i, b := range books {
-		ids[i] = b.ID
-		idIdx[b.ID] = append(idIdx[b.ID], i)
-	}
-
-	rows, err := bs.DB.Query(`
-		SELECT bgm.book_id, bg.genre_id, bg.genre_name, bg.genre_group, bg.created_at
-		FROM Book_Genres bg
-		JOIN Book_Genre_Map bgm ON bg.genre_id = bgm.genre_id
-		WHERE bgm.book_id = ANY($1)`, pq.Array(ids))
-	if err != nil {
-		return fmt.Errorf("batch-load book genres: %w", err)
-	}
-	defer rows.Close()
-
-	for rows.Next() {
-		var bookID int
-		var genre BookGenre
-		if err := rows.Scan(&bookID, &genre.ID, &genre.Name, &genre.Group, &genre.CreatedAt); err != nil {
-			return err
-		}
-		for _, idx := range idIdx[bookID] {
-			books[idx].Genres = append(books[idx].Genres, genre)
-		}
-	}
-	return rows.Err()
 }
 
 // formatBookDates normalises date fields for display.
