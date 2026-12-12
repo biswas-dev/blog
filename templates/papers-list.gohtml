@@ -1,6 +1,9 @@
-{{define "page-title"}}Paper Reviews | Anshuman Biswas{{end}}
-{{define "canonical"}}<link rel="canonical" href="https://anshumanbiswas.com/papers" />{{end}}
-{{define "meta-description"}}<meta name="description" content="Reviews and annotations of academic CS papers by Anshuman Biswas." />{{end}}
+{{define "page-title"}}Paper Reviews{{if .FilterName}} · {{.FilterName}}{{end}} | Anshuman Biswas{{end}}
+{{define "summary"}}Reviews and annotations of research papers{{if .FilterName}} in {{.FilterName}}{{end}} by Anshuman Biswas.{{end}}
+{{define "canonical"}}
+{{if .FilterName}}<link rel="canonical" href="https://anshumanbiswas.com/papers/area/{{pathPart .FilterName}}" />
+{{else}}<link rel="canonical" href="https://anshumanbiswas.com/papers" />{{end}}
+{{end}}
 {{template "modern-header" .}}
 
 <style>

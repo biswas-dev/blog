@@ -77,7 +77,7 @@ func (bs *BlogService) GetBlogPostBySlug(slug string) (*Post, error) {
 	}
 
 	// Render (view-only draw embeds for published content)
-	html := stripDrawEditMode(bs.wiki.RenderContent(post.Content))
+	html := RenderContent(post.Content)
 	post.ContentHTML = template.HTML(html)
 
 	return &post, nil

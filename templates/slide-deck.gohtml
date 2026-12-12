@@ -1,3 +1,7 @@
+{{define "page-title"}}{{.Slide.Title}} | Slides{{end}}
+{{define "summary"}}{{if .Slide.Description}}{{.Slide.Description}}{{else}}Presentation on {{.Slide.Title}}.{{end}}{{end}}
+{{define "canonical"}}<link rel="canonical" href="https://anshumanbiswas.com/slides/{{.Slide.Slug}}" />{{end}}
+{{define "meta-robots"}}<meta name="robots" content="{{if or .Slide.PasswordHash (not .Slide.IsPublished)}}noindex, nofollow{{else}}index, follow{{end}}" />{{end}}
 {{template "modern-header" .}}
 
 <!-- A DeckCraft deck, played by the vendored web build (static/vendor/deckcraft) over its

@@ -2,11 +2,29 @@
 package utils
 
 import (
+	"context"
 	"net/http"
 	"strings"
+	"sync"
 
 	"anshumanbiswas.com/blog/models"
 )
+
+type sessionKey struct {
+	service      *models.SessionService
+	email, token string
+}
+
+// WithSessionLookup shares verification between the page and analytics for this request only.
+func WithSessionLookup(r *http.Request, service *models.SessionService) *http.Request {
+	email, err := ReadCookie(r, CookieUserEmail)
+	if err != nil {
+		return r
+	}
+	token, _ := ReadCookie(r, CookieSession)
+	lookup := sync.OnceValues(func() (*models.User, error) { return service.User(token, email) })
+	return r.WithContext(context.WithValue(r.Context(), sessionKey{service, email, token}, lookup))
+}
 
 func IsUserLoggedIn(r *http.Request, sessionService *models.SessionService) (*models.User, error) {
 	token, _ := ReadCookie(r, CookieSession)
@@ -14,6 +32,14 @@ func IsUserLoggedIn(r *http.Request, sessionService *models.SessionService) (*mo
 
 	if err != nil {
 		return nil, err
+	}
+	if lookup, ok := r.Context().Value(sessionKey{sessionService, email, token}).(func() (*models.User, error)); ok {
+		user, err := lookup()
+		if err != nil {
+			return nil, err
+		}
+		copyUser := *user
+		return &copyUser, nil
 	}
 	return sessionService.User(token, email)
 }

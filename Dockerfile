@@ -1,16 +1,14 @@
 # Build stage — runs on host arch, cross-compiles via GOARCH
-FROM --platform=$BUILDPLATFORM golang:1.26-alpine as base
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine AS base
 
-ENV APP_HOME /go/src/blog
+ENV APP_HOME=/go/src/blog
 RUN mkdir -p "$APP_HOME"
 
 WORKDIR "$APP_HOME"
 
+COPY go.mod go.sum ./
+RUN go mod download && go mod verify
 COPY . .
-
-RUN go mod download
-RUN go mod verify
-RUN go mod tidy
 
 ARG TARGETARCH
 
@@ -28,17 +26,17 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} go build \
     -o /main .
 
 # Craft app web builds (DeckCraft, PdfCraft) pinned in crafts.lock; rebuilt only when the lock changes
-FROM --platform=$BUILDPLATFORM alpine:latest as crafts
+FROM --platform=$BUILDPLATFORM alpine:3.25 AS crafts
 RUN apk add --no-cache curl unzip
 WORKDIR /src
 COPY crafts.lock ./
 COPY scripts/crafts.sh ./scripts/
 RUN scripts/crafts.sh fetch /vendor
 
-FROM alpine:latest as production
+FROM alpine:3.25 AS production
 
 # Install PostgreSQL client for database backup/restore functionality
-RUN apk add --no-cache postgresql-client ca-certificates
+RUN apk add --no-cache postgresql19-client ca-certificates && pg_dump --version | grep -F ' 19.'
 
 COPY --from=base /main .
 COPY --from=base /go/src/blog/static ./static

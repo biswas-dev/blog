@@ -15,6 +15,7 @@ import (
 	"anshumanbiswas.com/blog/views"
 	gowiki "github.com/anchoo2kewl/go-wiki"
 	"github.com/go-chi/chi/v5"
+	"github.com/gorilla/csrf"
 )
 
 // Books handles book CRUD and public display.
@@ -123,13 +124,7 @@ func (b Books) ViewBook(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Compute full URL for share links
-	scheme := "https"
-	if proto := r.Header.Get("X-Forwarded-Proto"); proto != "" {
-		scheme = proto
-	} else if r.TLS == nil {
-		scheme = "http"
-	}
-	fullURL := fmt.Sprintf("%s://%s/books/%s", scheme, r.Host, slug)
+	fullURL := utils.PublicOrigin + "/books/" + url.PathEscape(slug)
 
 	data := struct {
 		LoggedIn        bool
@@ -347,6 +342,7 @@ func (b Books) NewBook(w http.ResponseWriter, r *http.Request) {
 	genresByGroup := groupGenres(genres)
 
 	data := struct {
+		CSRFField        template.HTML
 		LoggedIn         bool
 		Username         string
 		IsAdmin          bool
@@ -364,7 +360,7 @@ func (b Books) NewBook(w http.ResponseWriter, r *http.Request) {
 	}{
 		LoggedIn:         true,
 		Username:         user.Username,
-		IsAdmin:         models.IsAdmin(user.Role),
+		IsAdmin:          models.IsAdmin(user.Role),
 		SignupDisabled:   true,
 		Description:      "Create New Book - Anshuman Biswas Blog",
 		CurrentPage:      "admin-books",
@@ -377,6 +373,7 @@ func (b Books) NewBook(w http.ResponseWriter, r *http.Request) {
 		UserPermissions:  models.GetPermissions(user.Role),
 	}
 
+	data.CSRFField = csrf.TemplateField(r)
 	b.Templates.BookEditor.Execute(w, r, data)
 }
 
@@ -506,6 +503,7 @@ func (b Books) EditBook(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data := struct {
+		CSRFField        template.HTML
 		LoggedIn         bool
 		Username         string
 		IsAdmin          bool
@@ -523,7 +521,7 @@ func (b Books) EditBook(w http.ResponseWriter, r *http.Request) {
 	}{
 		LoggedIn:         true,
 		Username:         user.Username,
-		IsAdmin:         models.IsAdmin(user.Role),
+		IsAdmin:          models.IsAdmin(user.Role),
 		SignupDisabled:   true,
 		Description:      "Edit Book - Anshuman Biswas Blog",
 		CurrentPage:      "admin-books",
@@ -537,6 +535,7 @@ func (b Books) EditBook(w http.ResponseWriter, r *http.Request) {
 		UserPermissions:  models.GetPermissions(user.Role),
 	}
 
+	data.CSRFField = csrf.TemplateField(r)
 	b.Templates.BookEditor.Execute(w, r, data)
 }
 

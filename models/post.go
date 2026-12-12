@@ -3,6 +3,7 @@ package models
 import (
 	"database/sql"
 	"fmt"
+	"hash/maphash"
 	"html/template"
 	"os"
 	"path/filepath"
@@ -15,11 +16,12 @@ import (
 	"github.com/lib/pq"
 )
 
-// renderCache caches the rendered HTML output of RenderContent keyed by content hash.
-// This avoids re-running the markdown pipeline on every request.
-// Entries are never evicted (blog posts are stable after publish); the cache
-// stays small — one entry per unique post body.
-var renderCache sync.Map // map[string]string — content → rendered HTML
+// Bound retained Markdown and HTML even when posts are edited frequently.
+var renderSeed = maphash.MakeSeed()
+var renderCache [256]struct {
+	sync.RWMutex
+	source, html string
+}
 
 const friendlyDateFormat = "January 2, 2006"
 
@@ -62,7 +64,7 @@ func (pp *PostService) GetTopPosts() (*PostsList, error) {
 func (pp *PostService) PublishedPosts(limit, offset int) (*PostsList, error) {
 	list := PostsList{}
 
-	query := `SELECT p.post_id, p.user_id, u.username, COALESCE(NULLIF(u.full_name, ''), u.username), p.category_id, p.title, p.content, p.slug, p.publication_date, p.last_edit_date, p.is_published, p.featured_image_url, p.created_at, p.featured FROM posts p JOIN users u ON p.user_id = u.user_id WHERE p.is_published = true ORDER BY p.created_at DESC LIMIT $1 OFFSET $2`
+	query := `SELECT p.post_id, p.user_id, u.username, COALESCE(NULLIF(u.full_name, ''), u.username), p.category_id, p.title, p.content, p.slug, p.publication_date, p.last_edit_date, p.is_published, p.featured_image_url, p.created_at, p.featured FROM posts p JOIN users u ON p.user_id = u.user_id WHERE p.is_published = true ORDER BY p.created_at DESC, p.post_id DESC LIMIT $1 OFFSET $2`
 	rows, err := pp.DB.Query(query, limit, offset)
 	if err != nil {
 		return nil, fmt.Errorf("query paginated posts: %w", err)
@@ -229,7 +231,7 @@ func (pp *PostService) GetPostsByUser(userID int) (*PostsList, error) {
 }
 
 func (pp *PostService) GetPublishedPostsByUser(userID int) ([]Post, error) {
-	query := `SELECT post_id, user_id, category_id, title, content, slug, publication_date, last_edit_date, is_published, featured_image_url, created_at, featured FROM posts WHERE user_id = $1 AND is_published = true ORDER BY created_at DESC`
+	query := `SELECT post_id, user_id, category_id, title, slug, publication_date, last_edit_date, is_published, featured_image_url, created_at, featured FROM posts WHERE user_id = $1 AND is_published = true ORDER BY created_at DESC`
 	rows, err := pp.DB.Query(query, userID)
 	if err != nil {
 		return nil, err
@@ -239,12 +241,11 @@ func (pp *PostService) GetPublishedPostsByUser(userID int) ([]Post, error) {
 	var posts []Post
 	for rows.Next() {
 		var post Post
-		err := rows.Scan(&post.ID, &post.UserID, &post.CategoryID, &post.Title, &post.Content, &post.Slug, &post.PublicationDate, &post.LastEditDate, &post.IsPublished, &post.FeaturedImageURL, &post.CreatedAt, &post.Featured)
+		err := rows.Scan(&post.ID, &post.UserID, &post.CategoryID, &post.Title, &post.Slug, &post.PublicationDate, &post.LastEditDate, &post.IsPublished, &post.FeaturedImageURL, &post.CreatedAt, &post.Featured)
 		if err != nil {
 			return nil, err
 		}
 		formatPostDates(&post)
-		post.Content = trimContent(post.Content)
 		posts = append(posts, post)
 	}
 	return posts, rows.Err()
@@ -530,11 +531,19 @@ func stripDrawEditMode(html string) string {
 // Results are memoized in renderCache to avoid re-running the markdown
 // pipeline on repeated requests for the same content.
 func RenderContent(content string) string {
-	if v, ok := renderCache.Load(content); ok {
-		return v.(string)
+	entry := &renderCache[maphash.String(renderSeed, content)%uint64(len(renderCache))]
+	entry.RLock()
+	hit, cached := entry.source == content && entry.html != "", entry.html
+	entry.RUnlock()
+	if hit {
+		return cached
 	}
 	result := stripDrawEditMode(defaultWiki.RenderContent(content))
-	renderCache.Store(content, result)
+	if len(content)+len(result) <= 256<<10 {
+		entry.Lock()
+		entry.source, entry.html = strings.Clone(content), result
+		entry.Unlock()
+	}
 	return result
 }
 

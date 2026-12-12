@@ -266,48 +266,39 @@ func (bs *BookService) GetBySlug(slug string) (*Book, error) {
 	return &book, nil
 }
 
-// GetPublishedBooks returns all published books with custom ordering.
-func (bs *BookService) GetPublishedBooks() (*BooksList, error) {
-	list := BooksList{}
+// The shelf only needs cover and progress data. Keep full reviews on the book page.
+const shelfOrder = ` ORDER BY CASE b.reading_status WHEN 'reading' THEN 0 WHEN 'completed' THEN 1 WHEN 'want-to-read' THEN 2 ELSE 3 END,
+ COALESCE(b.date_finished,b.date_started,b.created_at) DESC`
 
-	rows, err := bs.DB.Query(bookBaseSelect + `
-		WHERE b.is_published = true
-		ORDER BY CASE b.reading_status WHEN 'reading' THEN 0 WHEN 'completed' THEN 1 WHEN 'want-to-read' THEN 2 ELSE 3 END,
-		         COALESCE(b.date_finished, b.date_started, b.created_at) DESC`)
+func (bs *BookService) shelf(filter string, args ...any) ([]Book, error) {
+	rows, err := bs.DB.Query(`SELECT b.book_id,b.title,b.slug,b.book_author,COALESCE(b.cover_image_url,''),
+ b.reading_status,COALESCE(b.rating,0),b.date_started,b.date_finished
+ FROM books b JOIN users u ON u.user_id=b.user_id WHERE b.is_published `+filter+shelfOrder, args...)
 	if err != nil {
-		return &list, fmt.Errorf("query published books: %w", err)
+		return nil, fmt.Errorf("query shelf: %w", err)
 	}
 	defer rows.Close()
-
+	var books []Book
 	for rows.Next() {
-		book, err := scanBook(rows)
-		if err != nil {
-			return nil, fmt.Errorf("scan published book: %w", err)
+		var b Book
+		var start, end sql.NullTime
+		if err := rows.Scan(&b.ID, &b.Title, &b.Slug, &b.BookAuthor, &b.CoverImageURL, &b.ReadingStatus, &b.Rating, &start, &end); err != nil {
+			return nil, err
 		}
-		formatBookDates(&book)
-
-		// Calculate reading time
-		wordCount := len(strings.Fields(book.Content))
-		book.ReadingTime = (wordCount + 199) / 200
-		if book.ReadingTime < 1 {
-			book.ReadingTime = 1
+		if start.Valid {
+			b.DateStarted = start.Time.Format(time.DateOnly)
 		}
-
-		// Content preview
-		book.Content = previewContentRaw(book.Content)
-		book.ContentHTML = template.HTML(RenderContent(book.Content))
-
-		list.Books = append(list.Books, book)
+		if end.Valid {
+			b.DateFinished = end.Time.Format(time.DateOnly)
+		}
+		books = append(books, b)
 	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate published books: %w", err)
-	}
+	return books, rows.Err()
+}
 
-	if err := bs.loadGenresForBooks(list.Books); err != nil {
-		return nil, fmt.Errorf("load genres: %w", err)
-	}
-
-	return &list, nil
+func (bs *BookService) GetPublishedBooks() (*BooksList, error) {
+	books, err := bs.shelf("")
+	return &BooksList{Books: books}, err
 }
 
 // GetAllBooks returns all books (for admin) ordered by creation date.
@@ -339,46 +330,8 @@ func (bs *BookService) GetAllBooks() (*BooksList, error) {
 	return &list, nil
 }
 
-// GetPublishedBooksByGenre returns published books that belong to a specific genre.
 func (bs *BookService) GetPublishedBooksByGenre(genreID int) ([]Book, error) {
-	rows, err := bs.DB.Query(bookBaseSelect+`
-		JOIN Book_Genre_Map bgm ON b.book_id = bgm.book_id
-		WHERE bgm.genre_id = $1 AND b.is_published = true
-		ORDER BY CASE b.reading_status WHEN 'reading' THEN 0 WHEN 'completed' THEN 1 WHEN 'want-to-read' THEN 2 ELSE 3 END,
-		         COALESCE(b.date_finished, b.date_started, b.created_at) DESC`, genreID)
-	if err != nil {
-		return nil, fmt.Errorf("query books by genre: %w", err)
-	}
-	defer rows.Close()
-
-	var books []Book
-	for rows.Next() {
-		book, err := scanBook(rows)
-		if err != nil {
-			return nil, fmt.Errorf("scan book by genre: %w", err)
-		}
-		formatBookDates(&book)
-
-		wordCount := len(strings.Fields(book.Content))
-		book.ReadingTime = (wordCount + 199) / 200
-		if book.ReadingTime < 1 {
-			book.ReadingTime = 1
-		}
-
-		book.Content = previewContentRaw(book.Content)
-		book.ContentHTML = template.HTML(RenderContent(book.Content))
-
-		books = append(books, book)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate books by genre: %w", err)
-	}
-
-	if err := bs.loadGenresForBooks(books); err != nil {
-		return nil, fmt.Errorf("load genres: %w", err)
-	}
-
-	return books, nil
+	return bs.shelf("AND b.book_id IN (SELECT book_id FROM book_genre_map WHERE genre_id=$1)", genreID)
 }
 
 // GetPublishedBooksByUser returns published books by a specific user.
@@ -422,51 +375,12 @@ func (bs *BookService) GetPublishedBooksByUser(userID int) ([]Book, error) {
 	return books, nil
 }
 
-// GetPublishedBooksByAuthor returns published books where book_author contains the name.
-// Uses ILIKE for case-insensitive partial match (comma-separated authors).
-func (bs *BookService) GetPublishedBooksByAuthor(authorName string) ([]Book, error) {
-	query := bookBaseSelect + ` WHERE b.is_published = true AND b.book_author ILIKE '%' || $1 || '%' ORDER BY COALESCE(b.date_finished, b.date_started, b.created_at) DESC`
-	rows, err := bs.DB.Query(query, authorName)
-	if err != nil {
-		return nil, fmt.Errorf("query books by author: %w", err)
-	}
-	defer rows.Close()
-	var books []Book
-	for rows.Next() {
-		book, err := scanBook(rows)
-		if err != nil {
-			return nil, err
-		}
-		formatBookDates(&book)
-		books = append(books, book)
-	}
-	if err := bs.loadGenresForBooks(books); err != nil {
-		return nil, fmt.Errorf("load genres: %w", err)
-	}
-	return books, rows.Err()
+func (bs *BookService) GetPublishedBooksByAuthor(name string) ([]Book, error) {
+	return bs.shelf("AND b.book_author ILIKE '%' || $1 || '%'", name)
 }
 
-// GetPublishedBooksByPublisher returns published books by a specific publisher.
-func (bs *BookService) GetPublishedBooksByPublisher(publisher string) ([]Book, error) {
-	query := bookBaseSelect + ` WHERE b.is_published = true AND b.publisher ILIKE $1 ORDER BY COALESCE(b.date_finished, b.date_started, b.created_at) DESC`
-	rows, err := bs.DB.Query(query, publisher)
-	if err != nil {
-		return nil, fmt.Errorf("query books by publisher: %w", err)
-	}
-	defer rows.Close()
-	var books []Book
-	for rows.Next() {
-		book, err := scanBook(rows)
-		if err != nil {
-			return nil, err
-		}
-		formatBookDates(&book)
-		books = append(books, book)
-	}
-	if err := bs.loadGenresForBooks(books); err != nil {
-		return nil, fmt.Errorf("load genres: %w", err)
-	}
-	return books, rows.Err()
+func (bs *BookService) GetPublishedBooksByPublisher(name string) ([]Book, error) {
+	return bs.shelf("AND b.publisher ILIKE $1", name)
 }
 
 // AddGenres adds genres to a book.

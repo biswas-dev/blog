@@ -119,6 +119,7 @@ $SSH_CMD "mkdir -p $DEPLOY_DIR/scripts $DEPLOY_DIR/migrations"
 
 # SCP compose files, otel config, nginx script, and migrations to the server
 $SCP_CMD docker-compose.yml docker-compose.hub.yml otel-config.yaml "$SERVER_USER@$SERVER_IP:$DEPLOY_DIR/"
+$SCP_CMD deployment/scripts/check-postgres.sh "$SERVER_USER@$SERVER_IP:$DEPLOY_DIR/scripts/"
 $SCP_CMD "$NGINX_SCRIPT" "$SERVER_USER@$SERVER_IP:$DEPLOY_DIR/$NGINX_SCRIPT"
 $SCP_CMD migrations/*.up.sql "$SERVER_USER@$SERVER_IP:$DEPLOY_DIR/migrations/" 2>/dev/null || true
 
@@ -131,8 +132,7 @@ $SSH_CMD "bash -s" <<REMOTE_EOF
   # Login to Harbor
   echo '${HARBOR_PASSWORD}' | docker login harbor.biswas.me -u '${HARBOR_USERNAME}' --password-stdin || true
 
-  # Ensure Docker volume exists
-  docker volume inspect blog-postgres-data >/dev/null 2>&1 || docker volume create blog-postgres-data
+  bash scripts/check-postgres.sh < /dev/null
 
   # Setup nginx
   chmod +x $NGINX_SCRIPT

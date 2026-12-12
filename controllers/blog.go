@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -74,15 +75,7 @@ func (b *Blog) GetBlogPost(w http.ResponseWriter, r *http.Request) {
 	data.Description = fmt.Sprintf("%s - Anshuman Biswas Blog", post.Title)
 	data.CurrentPage = "blog"
 
-	// Compute base URL from request headers (works behind reverse proxy/Cloudflare)
-	scheme := "https"
-	if proto := r.Header.Get("X-Forwarded-Proto"); proto != "" {
-		scheme = proto
-	} else if r.TLS == nil {
-		scheme = "http"
-	}
-	baseURL := fmt.Sprintf("%s://%s", scheme, r.Host)
-	data.FullURL = fmt.Sprintf("%s/blog/%s", baseURL, slug)
+	data.FullURL = utils.PublicOrigin + "/blog/" + url.PathEscape(post.Slug)
 
 	// Set prev/next posts to nil for now (can be implemented later)
 	data.PrevPost = nil
@@ -147,13 +140,7 @@ func (b *Blog) GetBlogPost(w http.ResponseWriter, r *http.Request) {
 	// ContentHTML is already prepared by BlogService (Markdown -> HTML, list/blockquote tweaks)
 
 	// Compute OG meta fields for social sharing (LinkedIn, Twitter/X)
-	if post.FeaturedImageURL != "" {
-		if strings.HasPrefix(post.FeaturedImageURL, "http") {
-			data.OGImage = post.FeaturedImageURL
-		} else {
-			data.OGImage = baseURL + post.FeaturedImageURL
-		}
-	}
+	data.OGImage = utils.PublicImage(post.FeaturedImageURL)
 	data.OGDescription = ogExcerpt(post.Content, 160)
 
 	if b.PostVersionService != nil {
@@ -179,6 +166,7 @@ func (b *Blog) GetBlogPost(w http.ResponseWriter, r *http.Request) {
 	} else {
 		w.Header().Set("Cache-Control", "public, max-age=300, stale-while-revalidate=3600")
 	}
+	w.Header().Add("Vary", "Cookie")
 	b.Templates.Post.Execute(w, r, data)
 }
 

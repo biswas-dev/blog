@@ -187,52 +187,34 @@ func (gs *GuideService) GetBySlug(slug string) (*Guide, error) {
 
 // GetPublishedGuides returns all published guides ordered by creation date.
 func (gs *GuideService) GetPublishedGuides() (*GuidesList, error) {
-	list := GuidesList{}
-
 	rows, err := gs.DB.Query(`
-		SELECT g.guide_id, g.user_id, u.username, COALESCE(NULLIF(u.full_name, ''), u.username),
-		       COALESCE(u.profile_picture_url, ''), COALESCE(u.bio, ''),
-		       g.title, g.content, g.slug, COALESCE(g.description, ''), COALESCE(g.featured_image_url, ''),
-		       g.is_published, g.publication_date, g.last_edit_date, g.created_at, g.updated_at
-		FROM Guides g
-		JOIN Users u ON g.user_id = u.user_id
-		WHERE g.is_published = true
-		ORDER BY g.created_at DESC`)
+ SELECT g.guide_id,u.username,COALESCE(NULLIF(u.full_name,''),u.username),
+ COALESCE(u.profile_picture_url,''),g.title,g.content,g.slug,COALESCE(g.description,''),
+ COALESCE(g.featured_image_url,''),g.created_at,
+ ARRAY(SELECT c.category_name FROM guide_categories gc JOIN categories c USING(category_id)
+       WHERE gc.guide_id=g.guide_id ORDER BY c.category_name)
+ FROM guides g JOIN users u USING(user_id) WHERE g.is_published ORDER BY g.created_at DESC`)
 	if err != nil {
-		return &list, fmt.Errorf("query published guides: %w", err)
+		return nil, fmt.Errorf("query published guides: %w", err)
 	}
 	defer rows.Close()
-
+	var list GuidesList
 	for rows.Next() {
 		var guide Guide
-		if err := rows.Scan(
-			&guide.ID, &guide.UserID, &guide.Username, &guide.AuthorDisplayName,
-			&guide.AuthorAvatarURL, &guide.AuthorBio,
-			&guide.Title, &guide.Content, &guide.Slug, &guide.Description, &guide.FeaturedImageURL,
-			&guide.IsPublished, &guide.PublicationDate, &guide.LastEditDate, &guide.CreatedAt, &guide.UpdatedAt,
-		); err != nil {
+		var body string
+		var names pq.StringArray
+		if err := rows.Scan(&guide.ID, &guide.Username, &guide.AuthorDisplayName, &guide.AuthorAvatarURL,
+			&guide.Title, &body, &guide.Slug, &guide.Description, &guide.FeaturedImageURL, &guide.CreatedAt, &names); err != nil {
 			return nil, fmt.Errorf("scan published guide: %w", err)
 		}
 		formatGuideDates(&guide)
-
-		// Calculate reading time
-		wordCount := len(strings.Fields(guide.Content))
-		guide.ReadingTime = (wordCount + 199) / 200
-		if guide.ReadingTime < 1 {
-			guide.ReadingTime = 1
+		guide.ReadingTime = max(1, (len(strings.Fields(body))+199)/200)
+		for _, name := range names {
+			guide.Categories = append(guide.Categories, Category{Name: name})
 		}
-
 		list.Guides = append(list.Guides, guide)
 	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate published guides: %w", err)
-	}
-
-	if err := gs.loadCategoriesForGuides(list.Guides); err != nil {
-		return nil, fmt.Errorf("load categories: %w", err)
-	}
-
-	return &list, nil
+	return &list, rows.Err()
 }
 
 // GetPublishedGuidesByUser returns published guides by a specific user.

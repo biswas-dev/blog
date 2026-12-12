@@ -1,6 +1,11 @@
-{{define "page-title"}}Books | Anshuman Biswas{{end}}
-{{define "canonical"}}<link rel="canonical" href="https://anshumanbiswas.com/books" />{{end}}
-{{define "meta-description"}}<meta name="description" content="Books I'm reading and have read — reviews, summaries, and notes by Anshuman Biswas." />{{end}}
+{{define "page-title"}}Books{{if .FilterName}} · {{.FilterName}}{{end}} | Anshuman Biswas{{end}}
+{{define "summary"}}Books{{if .FilterName}} · {{.FilterName}}{{end}} on Anshuman Biswas’s reading list, with reviews and notes.{{end}}
+{{define "canonical"}}
+{{if eq .FilterType "genre"}}<link rel="canonical" href="https://anshumanbiswas.com/books/genre/{{pathPart .FilterName}}" />
+{{else if eq .FilterType "author"}}<link rel="canonical" href="https://anshumanbiswas.com/books/author/{{pathPart .FilterName}}" />
+{{else if eq .FilterType "publisher"}}<link rel="canonical" href="https://anshumanbiswas.com/books/publisher/{{pathPart .FilterName}}" />
+{{else}}<link rel="canonical" href="https://anshumanbiswas.com/books" />{{end}}
+{{end}}
 {{template "modern-header" .}}
 
 <style>
