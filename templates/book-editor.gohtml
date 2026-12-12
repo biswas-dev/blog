@@ -8,7 +8,7 @@
   </div>
 
   <form method="POST" action="{{if eq .Mode "edit"}}/admin/books/{{.Book.ID}}{{else}}/admin/books{{end}}">
-    {{csrfField}}
+    {{.CSRFField}}
     <div class="editor-layout">
 
       <!-- Sidebar -->

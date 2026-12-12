@@ -217,48 +217,40 @@ func (ps *PaperService) GetBySlug(slug string) (*Paper, error) {
 	return &paper, nil
 }
 
-// GetPublishedPapers returns all published papers ordered by year and creation date.
 func (ps *PaperService) GetPublishedPapers() (*PapersList, error) {
-	list := PapersList{}
+	papers, err := ps.paperCards(nil)
+	return &PapersList{Papers: papers}, err
+}
 
-	rows, err := ps.DB.Query(paperBaseSelect + `
-		WHERE p.is_published = true
-		ORDER BY p.paper_year DESC, p.created_at DESC`)
+// Do not fetch private notes or render Markdown for list pages.
+func (ps *PaperService) paperCards(areaID *int) ([]Paper, error) {
+	rows, err := ps.DB.Query(`SELECT p.paper_id,p.title,p.slug,COALESCE(p.cover_image_url,''),
+ COALESCE(p.paper_authors,''),COALESCE(p.conference,''),COALESCE(p.paper_year,0),
+ COALESCE(p.rating,0),COALESCE(p.description,''),p.content
+ FROM papers p JOIN users u ON p.user_id=u.user_id WHERE p.is_published
+ AND ($1::int IS NULL OR p.paper_id IN (SELECT paper_id FROM paper_research_area_map WHERE area_id=$1))
+ ORDER BY p.paper_year DESC,p.created_at DESC`, areaID)
 	if err != nil {
-		return &list, fmt.Errorf("query published papers: %w", err)
+		return nil, fmt.Errorf("query paper cards: %w", err)
 	}
 	defer rows.Close()
-
+	var papers []Paper
 	for rows.Next() {
-		paper, err := scanPaper(rows)
-		if err != nil {
-			return nil, fmt.Errorf("scan published paper: %w", err)
+		var p Paper
+		var content string
+		if err := rows.Scan(&p.ID, &p.Title, &p.Slug, &p.CoverImageURL, &p.PaperAuthors, &p.Conference, &p.PaperYear, &p.Rating, &p.Description, &content); err != nil {
+			return nil, err
 		}
-		formatPaperDates(&paper)
-
-		// Calculate reading time
-		wordCount := len(strings.Fields(paper.Content))
-		paper.ReadingTime = (wordCount + 199) / 200
-		if paper.ReadingTime < 1 {
-			paper.ReadingTime = 1
-		}
-
-		// Content preview (strip private notes from public list queries)
-		paper.MyNotes = ""
-		paper.Content = previewContentRaw(paper.Content)
-		paper.ContentHTML = template.HTML(RenderContent(paper.Content))
-
-		list.Papers = append(list.Papers, paper)
+		p.ReadingTime = max(1, (len(strings.Fields(content))+199)/200)
+		papers = append(papers, p)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate published papers: %w", err)
+		return nil, err
 	}
-
-	if err := ps.loadAreasForPapers(list.Papers); err != nil {
-		return nil, fmt.Errorf("load research areas: %w", err)
+	if err := ps.loadAreasForPapers(papers); err != nil {
+		return nil, err
 	}
-
-	return &list, nil
+	return papers, nil
 }
 
 // GetAllPapers returns all papers (for admin) ordered by creation date.
@@ -290,46 +282,8 @@ func (ps *PaperService) GetAllPapers() (*PapersList, error) {
 	return &list, nil
 }
 
-// GetPublishedPapersByArea returns published papers that belong to a specific research area.
 func (ps *PaperService) GetPublishedPapersByArea(areaID int) ([]Paper, error) {
-	rows, err := ps.DB.Query(paperBaseSelect+`
-		JOIN paper_research_area_map pram ON p.paper_id = pram.paper_id
-		WHERE pram.area_id = $1 AND p.is_published = true
-		ORDER BY p.paper_year DESC, p.created_at DESC`, areaID)
-	if err != nil {
-		return nil, fmt.Errorf("query papers by area: %w", err)
-	}
-	defer rows.Close()
-
-	var papers []Paper
-	for rows.Next() {
-		paper, err := scanPaper(rows)
-		if err != nil {
-			return nil, fmt.Errorf("scan paper by area: %w", err)
-		}
-		formatPaperDates(&paper)
-
-		wordCount := len(strings.Fields(paper.Content))
-		paper.ReadingTime = (wordCount + 199) / 200
-		if paper.ReadingTime < 1 {
-			paper.ReadingTime = 1
-		}
-
-		paper.MyNotes = ""
-		paper.Content = previewContentRaw(paper.Content)
-		paper.ContentHTML = template.HTML(RenderContent(paper.Content))
-
-		papers = append(papers, paper)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate papers by area: %w", err)
-	}
-
-	if err := ps.loadAreasForPapers(papers); err != nil {
-		return nil, fmt.Errorf("load research areas: %w", err)
-	}
-
-	return papers, nil
+	return ps.paperCards(&areaID)
 }
 
 // GetPublishedPapersByUser returns published papers by a specific user.

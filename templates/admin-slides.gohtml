@@ -15,7 +15,7 @@
             </a>
             <!-- New decks are DeckCraft decks (static/vendor/deckcraft), optionally starting from a .pptx. -->
             <form method="POST" action="/admin/slides" enctype="multipart/form-data" class="admin-header-actions">
-                {{csrfField}}
+                {{.CSRFField}}
                 <input type="hidden" name="engine" value="deckcraft">
                 <label for="new-deck-title" class="sr-only">Deck title</label>
                 <input type="text" id="new-deck-title" name="title" required placeholder="Deck title" class="admin-input" style="width: 12rem;">

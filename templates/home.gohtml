@@ -1,3 +1,9 @@
+{{define "page-title"}}Engineering Insights{{if gt .Page 1}} · Page {{.Page}}{{end}} | Anshuman Biswas{{end}}
+{{define "summary"}}Field notes on cybersecurity, AI agents, and cloud infrastructure by Anshuman Biswas.{{end}}
+{{define "canonical"}}
+{{if gt .Page 1}}<link rel="canonical" href="https://anshumanbiswas.com/?page={{.Page}}" />
+{{else}}<link rel="canonical" href="https://anshumanbiswas.com/" />{{end}}
+{{end}}
 {{define "head-extra"}}{{if .Posts.Posts}}{{with index .Posts.Posts 0}}{{if .FeaturedImageURL}}<link rel="preload" as="image" href="{{.FeaturedImageURL}}" fetchpriority="high">{{end}}{{end}}{{end}}
 <script type="application/ld+json">
 {
@@ -6,11 +12,7 @@
   "name": "Anshuman Biswas",
   "url": "https://anshumanbiswas.com/",
   "description": "Software engineering, cloud architecture, and AI agent security — by Anshuman Biswas",
-  "potentialAction": {
-    "@type": "SearchAction",
-    "target": "https://anshumanbiswas.com/search?q={search_term_string}",
-    "query-input": "required name=search_term_string"
-  }
+  "publisher": {"@type":"Person","name":"Anshuman Biswas","@id":"https://biswas.me/#person","url":"https://biswas.me"}
 }
 </script>
 {{end}}
@@ -22,6 +24,10 @@
     <h1>Engineering <span class="hero-accent">Insights</span></h1>
     <p>Field notes on cybersecurity, AI agents, and cloud infrastructure.</p>
 </section>
+<noscript>
+    {{if gt .Page 1}}{{if gt .Page 2}}<a rel="prev" href="/?page={{add .Page -1}}">Newer posts</a>{{else}}<a rel="prev" href="/">Newer posts</a>{{end}}{{end}}
+    {{if .HasNext}}<a rel="next" href="/?page={{add .Page 1}}">Older posts</a>{{end}}
+</noscript>
 
 <!-- Blog Posts — Editorial Layout -->
 {{if .Posts.Posts}}
@@ -88,9 +94,9 @@
 
 <!-- Infinite Scroll JavaScript -->
 <script>
-let offset = 5;
+let offset = {{.NextOffset}};
 let loading = false;
-let hasMorePosts = true;
+let hasMorePosts = {{.HasNext}};
 
 function escapeHTML(str) {
     if (!str) return '';

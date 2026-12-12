@@ -6,7 +6,7 @@
 <meta property="og:title" content="{{.Book.Title}} by {{.Book.BookAuthor}}" />
 <meta property="og:description" content="{{if .Book.Description}}{{.Book.Description}}{{else}}{{.Book.Title}} — review and notes{{end}}" />
 <meta property="og:url" content="{{.FullURL}}" />
-{{if .Book.CoverImageURL}}<meta property="og:image" content="{{.Book.CoverImageURL}}" />{{end}}
+{{if .Book.CoverImageURL}}<meta property="og:image" content="{{publicImage .Book.CoverImageURL}}" />{{end}}
 <meta property="book:author" content="{{.Book.BookAuthor}}" />
 {{if .Book.ISBN}}<meta property="book:isbn" content="{{.Book.ISBN}}" />{{end}}
 <meta name="twitter:card" content="{{if .Book.CoverImageURL}}summary_large_image{{else}}summary{{end}}" />
@@ -25,7 +25,7 @@
   {{if .Book.Publisher}}"publisher": {"@type": "Organization", "name": "{{.Book.Publisher}}"},{{end}}
   {{if .Book.PageCount}}"numberOfPages": {{.Book.PageCount}},{{end}}
   "url": "{{.FullURL}}"{{if .Book.CoverImageURL}},
-  "image": "{{.Book.CoverImageURL}}"{{end}}
+  "image": "{{publicImage .Book.CoverImageURL}}"{{end}}
 }
 </script>
 {{if .Book.Rating}}
@@ -188,7 +188,7 @@
     <div class="book-hero">
         <div class="book-cover-wrapper">
             {{if .Book.CoverImageURL}}
-                <img src="{{.Book.CoverImageURL}}" alt="{{.Book.Title}}" loading="lazy">
+                <img src="{{.Book.CoverImageURL}}" alt="{{.Book.Title}}" fetchpriority="high">
             {{else}}
                 <div class="cover-placeholder-lg">{{.Book.Title}}</div>
             {{end}}

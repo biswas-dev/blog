@@ -78,7 +78,7 @@
   {{end}}
 
   <form method="POST" action="{{if eq .Mode "edit"}}/admin/papers/{{.Paper.ID}}{{else}}/admin/papers{{end}}">
-    {{csrfField}}
+    {{.CSRFField}}
     <input type="hidden" name="pdf_file_url" id="pdf-file-url" value="{{.Paper.PDFFileURL}}" />
     <input type="hidden" name="pdf_file_size" id="pdf-file-size" value="{{.Paper.PDFFileSize}}" />
 

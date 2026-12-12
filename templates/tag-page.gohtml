@@ -1,4 +1,6 @@
-{{define "canonical"}}<link rel="canonical" href="https://anshumanbiswas.com/tags/{{.TagName}}" />{{end}}
+{{define "page-title"}}{{.TagName}} | Engineering Insights{{end}}
+{{define "summary"}}Articles, guides and slides tagged {{.TagName}} on Engineering Insights.{{end}}
+{{define "canonical"}}<link rel="canonical" href="https://anshumanbiswas.com/tags/{{pathPart .TagName}}" />{{end}}
 {{template "modern-header" .}}
 
 <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">

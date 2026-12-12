@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"mime"
 	"net/http"
-	"net/url"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -112,7 +111,7 @@ func main() {
 	r := chi.NewRouter()
 	r.Use(middleware.Logger)
 	// The vendored craft apps' .wasm/.js are precompressed at build (staticCacheMiddleware serves the .gz).
-	r.Use(middleware.Compress(5, "text/html", "text/css", "application/javascript", "text/javascript", "application/json", "font/ttf", mimeSVG))
+	r.Use(middleware.Compress(3, "text/html", "text/css", "application/javascript", "text/javascript", "application/json", "application/xml", "application/rss+xml", "font/ttf", mimeSVG))
 	r.Use(authmw.TracingMiddleware())
 	// Performance headers: tell clients/CDNs that encoding varies and opt-in to DNS prefetch
 	r.Use(func(next http.Handler) http.Handler {
@@ -338,8 +337,7 @@ func main() {
 	paperVersionService := &models.PaperVersionService{DB: DB}
 	paperAnnotationService := &models.PaperAnnotationService{DB: DB}
 
-	// sitemap.xml — dynamic XML sitemap (depends on post/slide/guide/book/category services)
-	r.Get("/sitemap.xml", sitemapHandler(&postService, &slideService, &guideService, &bookService, &paperService, &categoryService, &bookGenreService))
+	r.Get("/sitemap.xml", sitemapHandler(DB))
 
 	slideVersionService := &models.SlideVersionService{DB: DB}
 
@@ -2428,250 +2426,6 @@ func jsonResponse(w http.ResponseWriter, data interface{}, statusCode int) {
 	if err := json.NewEncoder(w).Encode(data); err != nil {
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
-	}
-}
-
-// rssHandler returns an RSS 2.0 feed of published posts.
-func rssHandler(ps *models.PostService) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		posts, err := ps.GetTopPostsWithPagination(20, 0)
-		if err != nil || posts == nil {
-			http.Error(w, "Failed to generate feed", http.StatusInternalServerError)
-			return
-		}
-
-		baseURL := os.Getenv("APP_BASE_URL")
-		if baseURL == "" {
-			baseURL = "http://localhost:22222"
-		}
-
-		w.Header().Set(headerContentType, "application/rss+xml; charset=utf-8")
-		w.Header().Set(headerCacheCtrl, "public, max-age=300")
-
-		fmt.Fprintf(w, `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
-<channel>
-  <title>Anshuman Biswas - Engineering Insights</title>
-  <link>%s</link>
-  <description>Deep dives into software architecture, cloud infrastructure, and scalable system design.</description>
-  <language>en-us</language>
-  <atom:link href="%s/rss" rel="self" type="application/rss+xml"/>
-`, baseURL, baseURL)
-
-		for _, post := range posts.Posts {
-			if !post.IsPublished {
-				continue
-			}
-			// Escape XML special characters in title and content
-			title := xmlEscape(post.Title)
-			link := fmt.Sprintf("%s/blog/%s", baseURL, post.Slug)
-			desc := xmlEscape(utils.StripHTML(string(post.ContentHTML)))
-			if len(desc) > 500 {
-				desc = desc[:500] + "..."
-			}
-			fmt.Fprintf(w, `  <item>
-    <title>%s</title>
-    <link>%s</link>
-    <guid>%s</guid>
-    <description>%s</description>
-    <pubDate>%s</pubDate>
-  </item>
-`, title, link, link, desc, post.CreatedAt)
-		}
-
-		fmt.Fprint(w, "</channel>\n</rss>")
-	}
-}
-
-func xmlEscape(s string) string {
-	s = strings.ReplaceAll(s, "&", "&amp;")
-	s = strings.ReplaceAll(s, "<", "&lt;")
-	s = strings.ReplaceAll(s, ">", "&gt;")
-	s = strings.ReplaceAll(s, "\"", "&quot;")
-	s = strings.ReplaceAll(s, "'", "&apos;")
-	return s
-}
-
-// sitemapDate normalises any date string to ISO 8601 (YYYY-MM-DD) for sitemap
-// <lastmod>. Handles RFC3339, RFC3339Nano, human "January 2, 2006", and bare
-// "2006-01-02". Falls back to the raw string if parsing fails (should not happen).
-func sitemapDate(s string) string {
-	s = strings.TrimSpace(s)
-	if s == "" {
-		return time.Now().Format("2006-01-02")
-	}
-	for _, layout := range []string{
-		time.RFC3339Nano,
-		time.RFC3339,
-		"2006-01-02T15:04:05",
-		"2006-01-02",
-		"January 2, 2006",
-		"Jan 2, 2006",
-	} {
-		if t, err := time.Parse(layout, s); err == nil {
-			return t.Format("2006-01-02")
-		}
-	}
-	return s // fallback: return as-is
-}
-
-// robotsTxtHandler returns the robots.txt content for crawlers.
-func robotsTxtHandler() http.HandlerFunc {
-	body := `User-agent: *
-Allow: /
-Disallow: /admin/
-Disallow: /api/
-Disallow: /signin
-Disallow: /signup
-Disallow: /draw/*/edit
-
-Sitemap: https://anshumanbiswas.com/sitemap.xml
-
-# AI Crawlers Welcome
-User-agent: GPTBot
-Allow: /
-
-User-agent: ClaudeBot
-Allow: /
-
-User-agent: Google-Extended
-Allow: /
-
-User-agent: PerplexityBot
-Allow: /
-
-User-agent: Amazonbot
-Allow: /
-`
-	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set(headerContentType, "text/plain; charset=utf-8")
-		w.Header().Set(headerCacheCtrl, "public, max-age=86400")
-		w.Write([]byte(body))
-	}
-}
-
-// sitemapHandler dynamically generates an XML sitemap from published content.
-func sitemapHandler(
-	ps *models.PostService,
-	ss *models.SlideService,
-	gs *models.GuideService,
-	bs *models.BookService,
-	pps *models.PaperService,
-	cs *models.CategoryService,
-	bgs *models.BookGenreService,
-) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		const baseURL = "https://anshumanbiswas.com"
-		now := time.Now().Format("2006-01-02")
-
-		w.Header().Set(headerContentType, "application/xml; charset=utf-8")
-		w.Header().Set(headerCacheCtrl, "public, max-age=3600")
-
-		fmt.Fprint(w, `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-`)
-		// Home page
-		fmt.Fprintf(w, "  <url><loc>%s/</loc><lastmod>%s</lastmod><priority>1.0</priority></url>\n", baseURL, now)
-
-		// Anshuman's current and archived portraits appear on the About page.
-		fmt.Fprintf(w, "  <url><loc>%s/about</loc><lastmod>%s</lastmod><priority>0.6</priority><image:image><image:loc>%s/static/images/anshuman-biswas-autumn-portrait.jpg</image:loc></image:image><image:image><image:loc>%s/static/uploads/avatars/c25316b4c6d7b680eb5b0c0e83f0647d.jpg</image:loc></image:image></url>\n", baseURL, now, baseURL, baseURL)
-
-		// Static pages
-		for _, page := range []struct {
-			path     string
-			priority string
-		}{
-			{"/guides", "0.7"},
-			{"/slides", "0.7"},
-			{"/books", "0.7"},
-			{"/papers", "0.7"},
-		} {
-			fmt.Fprintf(w, "  <url><loc>%s%s</loc><lastmod>%s</lastmod><priority>%s</priority></url>\n",
-				baseURL, page.path, now, page.priority)
-		}
-
-		// Published blog posts
-		if posts, err := ps.PublishedPosts(1000, 0); err == nil && posts != nil {
-			for _, p := range posts.Posts {
-				if !p.IsPublished {
-					continue
-				}
-				lastmod := p.CreatedAt
-				if p.LastEditDate != "" {
-					lastmod = p.LastEditDate
-				}
-				fmt.Fprintf(w, "  <url><loc>%s/blog/%s</loc><lastmod>%s</lastmod><priority>0.8</priority></url>\n",
-					baseURL, xmlEscape(p.Slug), sitemapDate(lastmod))
-			}
-		}
-
-		// Published slides
-		if slides, err := ss.GetPublishedSlides(); err == nil && slides != nil {
-			for _, s := range slides.Slides {
-				lastmod := s.CreatedAt
-				if s.UpdatedAt != "" {
-					lastmod = s.UpdatedAt
-				}
-				fmt.Fprintf(w, "  <url><loc>%s/slides/%s</loc><lastmod>%s</lastmod><priority>0.7</priority></url>\n",
-					baseURL, xmlEscape(s.Slug), sitemapDate(lastmod))
-			}
-		}
-
-		// Published guides
-		if guides, err := gs.GetPublishedGuides(); err == nil && guides != nil {
-			for _, g := range guides.Guides {
-				lastmod := g.CreatedAt
-				if g.UpdatedAt != "" {
-					lastmod = g.UpdatedAt
-				}
-				fmt.Fprintf(w, "  <url><loc>%s/guides/%s</loc><lastmod>%s</lastmod><priority>0.8</priority></url>\n",
-					baseURL, xmlEscape(g.Slug), sitemapDate(lastmod))
-			}
-		}
-
-		// Tag pages — URL-encode names (spaces → %20) and XML-escape (& → &amp;)
-		if cats, err := cs.GetAll(); err == nil {
-			for _, c := range cats {
-				encodedName := xmlEscape(url.PathEscape(c.Name))
-				fmt.Fprintf(w, "  <url><loc>%s/tags/%s</loc><lastmod>%s</lastmod><priority>0.5</priority></url>\n",
-					baseURL, encodedName, now)
-			}
-		}
-
-		// Published books
-		if books, err := bs.GetPublishedBooks(); err == nil && books != nil {
-			for _, b := range books.Books {
-				lastmod := b.CreatedAt
-				if b.UpdatedAt != "" {
-					lastmod = b.UpdatedAt
-				}
-				fmt.Fprintf(w, "  <url><loc>%s/books/%s</loc><lastmod>%s</lastmod><priority>0.6</priority></url>\n",
-					baseURL, xmlEscape(b.Slug), sitemapDate(lastmod))
-			}
-		}
-
-		// Book genre pages
-		if genres, err := bgs.GetAll(); err == nil {
-			for _, g := range genres {
-				encodedName := xmlEscape(url.PathEscape(g.Name))
-				fmt.Fprintf(w, "  <url><loc>%s/books/genre/%s</loc><lastmod>%s</lastmod><priority>0.4</priority></url>\n",
-					baseURL, encodedName, now)
-			}
-		}
-
-		// Published papers
-		if papers, err := pps.GetPublishedPapers(); err == nil && papers != nil {
-			for _, p := range papers.Papers {
-				lastmod := p.CreatedAt
-				if p.UpdatedAt != "" {
-					lastmod = p.UpdatedAt
-				}
-				fmt.Fprintf(w, "  <url><loc>%s/papers/%s</loc><lastmod>%s</lastmod><priority>0.6</priority></url>\n",
-					baseURL, xmlEscape(p.Slug), sitemapDate(lastmod))
-			}
-		}
-
-		fmt.Fprint(w, "</urlset>\n")
 	}
 }
 

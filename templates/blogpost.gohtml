@@ -9,24 +9,23 @@
   "headline": "{{.Post.Title}}",
   "author": {
     "@type": "Person",
-    "name": "{{if .Post.AuthorDisplayName}}{{.Post.AuthorDisplayName}}{{else}}Anshuman Biswas{{end}}"{{if .Post.Username}},
+    "name": "{{if .Post.AuthorDisplayName}}{{.Post.AuthorDisplayName}}{{else}}{{.Post.Username}}{{end}}"{{if .Post.Username}},
+    "@id": "https://anshumanbiswas.com/users/{{.Post.Username}}#person",
     "url": "https://anshumanbiswas.com/users/{{.Post.Username}}"{{end}}{{if .Post.AuthorAvatarURL}},
-    "image": "https://anshumanbiswas.com{{.Post.AuthorAvatarURL}}"{{end}}
+    "image": "{{publicImage .Post.AuthorAvatarURL}}"{{end}}
   },
   "publisher": {
     "@type": "Organization",
     "name": "Anshuman Biswas",
     "url": "https://anshumanbiswas.com"
   },
-  "datePublished": "{{.Post.CreatedAt}}",
-  "dateModified": "{{if .Post.LastEditDate}}{{.Post.LastEditDate}}{{else}}{{.Post.CreatedAt}}{{end}}",
+  "datePublished": "{{isoDate .Post.PublicationDate}}",
+  "dateModified": "{{if .Post.LastEditDate}}{{isoDate .Post.LastEditDate}}{{else}}{{isoDate .Post.PublicationDate}}{{end}}",
   "description": "{{.OGDescription}}",
   "url": "{{.FullURL}}"{{if .OGImage}},
   "image": {
     "@type": "ImageObject",
-    "url": "{{.OGImage}}",
-    "width": 1200,
-    "height": 630
+    "url": "{{.OGImage}}"
   }{{end}}
 }
 </script>
@@ -36,8 +35,7 @@
   "@type": "BreadcrumbList",
   "itemListElement": [
     {"@type": "ListItem", "position": 1, "name": "Home", "item": "https://anshumanbiswas.com/"},
-    {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://anshumanbiswas.com/blog"},
-    {"@type": "ListItem", "position": 3, "name": "{{.Post.Title}}"}
+    {"@type": "ListItem", "position": 2, "name": "{{.Post.Title}}"}
   ]
 }
 </script>
@@ -50,11 +48,9 @@
     <meta property="og:title" content="{{.Post.Title}}" />
     <meta property="og:description" content="{{.OGDescription}}" />
     {{if .FullURL}}<meta property="og:url" content="{{.FullURL}}" />{{end}}
-    {{if .OGImage}}<meta property="og:image" content="{{.OGImage}}" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />{{end}}
-    <meta property="article:published_time" content="{{.Post.CreatedAt}}" />
-    <meta property="article:modified_time" content="{{if .Post.LastEditDate}}{{.Post.LastEditDate}}{{else}}{{.Post.CreatedAt}}{{end}}" />
+    {{if .OGImage}}<meta property="og:image" content="{{.OGImage}}" />{{end}}
+    <meta property="article:published_time" content="{{isoDate .Post.PublicationDate}}" />
+    <meta property="article:modified_time" content="{{if .Post.LastEditDate}}{{isoDate .Post.LastEditDate}}{{else}}{{isoDate .Post.PublicationDate}}{{end}}" />
     <meta property="article:author" content="https://anshumanbiswas.com/users/{{.Post.Username}}" />
     <meta name="twitter:card" content="{{if .OGImage}}summary_large_image{{else}}summary{{end}}" />
     <meta name="twitter:site" content="@AnshumanBiswas" />
