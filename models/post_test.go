@@ -278,9 +278,16 @@ func TestPostService_GetTopPostsWithPagination(t *testing.T) {
 		}
 	})
 
+	if _, err := db.Exec("INSERT INTO post_categories (post_id, category_id) VALUES ($1, $2) ON CONFLICT DO NOTHING", postIDs[9], categoryID); err != nil {
+		t.Fatal(err)
+	}
 	raw, err := postService.PublishedPosts(3, 0)
 	if err != nil || len(raw.Posts) != 3 || raw.Posts[0].Content == "" || raw.Posts[0].ContentHTML != "" {
 		t.Fatalf("Expected three source posts without previews, got %v, %v", raw, err)
+	}
+
+	if len(raw.Posts[0].Categories) != 1 || raw.Posts[0].Categories[0].ID != categoryID {
+		t.Error("missing post category")
 	}
 
 	// Test first page (limit 3, offset 0)
@@ -558,5 +565,14 @@ func TestRenderContent(t *testing.T) {
 				t.Errorf("RenderContent() result should contain %q, got %q", tt.wantContains, result)
 			}
 		})
+	}
+}
+
+func TestTextCacheCollision(t *testing.T) {
+	cache := make(textCache, 1)
+	for _, input := range []string{"one", "one", "two", "one"} {
+		if got := cache.get(input, strings.ToUpper); got != strings.ToUpper(input) {
+			t.Fatalf("unexpected cached value %q", got)
+		}
 	}
 }
