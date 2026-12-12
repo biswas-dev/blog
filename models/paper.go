@@ -218,18 +218,17 @@ func (ps *PaperService) GetBySlug(slug string) (*Paper, error) {
 }
 
 func (ps *PaperService) GetPublishedPapers() (*PapersList, error) {
-	papers, err := ps.paperCards(nil)
+	papers, err := ps.paperCards("")
 	return &PapersList{Papers: papers}, err
 }
 
 // Do not fetch private notes or render Markdown for list pages.
-func (ps *PaperService) paperCards(areaID *int) ([]Paper, error) {
+func (ps *PaperService) paperCards(filter string, args ...any) ([]Paper, error) {
 	rows, err := ps.DB.Query(`SELECT p.paper_id,p.title,p.slug,COALESCE(p.cover_image_url,''),
  COALESCE(p.paper_authors,''),COALESCE(p.conference,''),COALESCE(p.paper_year,0),
  COALESCE(p.rating,0),COALESCE(p.description,''),p.content
- FROM papers p JOIN users u ON p.user_id=u.user_id WHERE p.is_published
- AND ($1::int IS NULL OR p.paper_id IN (SELECT paper_id FROM paper_research_area_map WHERE area_id=$1))
- ORDER BY p.paper_year DESC,p.created_at DESC`, areaID)
+ FROM papers p WHERE p.is_published AND p.user_id IS NOT NULL `+filter+`
+ ORDER BY p.paper_year DESC,p.created_at DESC`, args...)
 	if err != nil {
 		return nil, fmt.Errorf("query paper cards: %w", err)
 	}
@@ -283,7 +282,7 @@ func (ps *PaperService) GetAllPapers() (*PapersList, error) {
 }
 
 func (ps *PaperService) GetPublishedPapersByArea(areaID int) ([]Paper, error) {
-	return ps.paperCards(&areaID)
+	return ps.paperCards("AND p.paper_id IN (SELECT paper_id FROM paper_research_area_map WHERE area_id=$1)", areaID)
 }
 
 // GetPublishedPapersByUser returns published papers by a specific user.
