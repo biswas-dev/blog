@@ -1,7 +1,11 @@
 {{define "page-title"}}About Anshuman Biswas | Engineering Insights{{end}}
 {{define "summary"}}Anshuman Biswas leads engineering at Elastio, runs AI Agent Lens and fine-tunes AI models for cybersecurity.{{end}}
 {{define "canonical"}}<link rel="canonical" href="https://anshumanbiswas.com/about" />{{end}}
-{{define "head-extra"}}
+{{define "og-meta"}}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Anshuman Biswas">
+<meta property="og:title" content="{{template "page-title" .}}">
+<meta property="og:description" content="{{template "summary" .}}">
 <meta property="og:image" content="https://anshumanbiswas.com/static/images/anshuman-biswas-autumn-portrait.jpg">
 <meta property="og:image:width" content="1536">
 <meta property="og:image:height" content="1024">
@@ -9,6 +13,8 @@
 <meta property="og:image:alt" content="Anshuman Biswas on an autumn woodland path">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://anshumanbiswas.com/static/images/anshuman-biswas-autumn-portrait.jpg">
+{{end}}
+{{define "head-extra"}}
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"ProfilePage","mainEntity":{"@type":"Person","@id":"https://biswas.me/#person","name":"Anshuman Biswas","url":"https://biswas.me","sameAs":["https://anshumanbiswas.com/users/anchoo2kewl","https://github.com/anchoo2kewl"],"image":["https://anshumanbiswas.com/static/images/anshuman-biswas-autumn-portrait.jpg","https://anshumanbiswas.com/static/uploads/avatars/c25316b4c6d7b680eb5b0c0e83f0647d.jpg"]}}
 </script>
