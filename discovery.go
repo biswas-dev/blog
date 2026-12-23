@@ -85,7 +85,7 @@ const llmsTxt = `# Engineering Insights
 
 ## Full index
 
-- [Sitemap](https://anshumanbiswas.com/sitemap.xml): Every public page
+- [Sitemap](https://anshumanbiswas.com/sitemap.xml): Published articles, guides, slides, books and papers
 - [RSS](https://anshumanbiswas.com/rss): Latest articles
 
 ## Usage
