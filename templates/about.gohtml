@@ -1,7 +1,11 @@
 {{define "page-title"}}About Anshuman Biswas | Engineering Insights{{end}}
 {{define "summary"}}Anshuman Biswas leads engineering at Elastio, runs AI Agent Lens and fine-tunes AI models for cybersecurity.{{end}}
 {{define "canonical"}}<link rel="canonical" href="https://anshumanbiswas.com/about" />{{end}}
-{{define "head-extra"}}
+{{define "og-meta"}}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Anshuman Biswas">
+<meta property="og:title" content="{{template "page-title" .}}">
+<meta property="og:description" content="{{template "summary" .}}">
 <meta property="og:image" content="https://anshumanbiswas.com/static/images/anshuman-biswas-autumn-portrait.jpg">
 <meta property="og:image:width" content="1536">
 <meta property="og:image:height" content="1024">
@@ -9,6 +13,8 @@
 <meta property="og:image:alt" content="Anshuman Biswas on an autumn woodland path">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://anshumanbiswas.com/static/images/anshuman-biswas-autumn-portrait.jpg">
+{{end}}
+{{define "head-extra"}}
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"ProfilePage","mainEntity":{"@type":"Person","@id":"https://biswas.me/#person","name":"Anshuman Biswas","url":"https://biswas.me","sameAs":["https://anshumanbiswas.com/users/anchoo2kewl","https://github.com/anchoo2kewl"],"image":["https://anshumanbiswas.com/static/images/anshuman-biswas-autumn-portrait.jpg","https://anshumanbiswas.com/static/uploads/avatars/c25316b4c6d7b680eb5b0c0e83f0647d.jpg"]}}
 </script>
@@ -39,7 +45,7 @@
     <h2 id="anshuman-photos" class="text-xl font-bold mb-5">Photos of Anshuman Biswas</h2>
     <div style="display:flex;flex-wrap:wrap;gap:1.5rem">
       <figure style="margin:0;max-width:320px">
-        <a href="/static/images/anshuman-biswas-autumn-portrait.jpg"><img src="/static/images/anshuman-biswas-autumn-portrait.jpg" alt="Anshuman Biswas on an autumn woodland path" width="1536" height="1024" style="width:100%;height:auto;border-radius:12px" loading="lazy"></a>
+        <a href="/static/images/anshuman-biswas-autumn-portrait.jpg"><img src="/static/images/anshuman-biswas-autumn-portrait.jpg" alt="Anshuman Biswas on an autumn woodland path" width="1536" height="1024" style="width:100%;height:auto;border-radius:4px" loading="lazy"></a>
         <figcaption>My current portrait — Anshuman Biswas.</figcaption>
       </figure>
       <figure style="margin:0;max-width:200px">
@@ -69,11 +75,8 @@
     <h2 class="text-xl font-bold mb-5" style="color: var(--text-primary);">My Background</h2>
     <div class="grid md:grid-cols-2 gap-6">
 
-      <div class="rounded-xl p-6 border" style="background: var(--surface); border-color: var(--border-light);">
+      <div class="pt-5" style="border-top: 4px solid var(--accent);">
         <div class="flex items-center gap-3 mb-3">
-          <div style="width:36px;height:36px;min-width:36px;background:#dc2626;border-radius:8px;display:flex;align-items:center;justify-content:center">
-            {{icon "shield" "w-4 h-4 text-white"}}
-          </div>
           <h3 class="font-semibold" style="color: var(--text-primary);">Security &amp; Threat Detection</h3>
         </div>
         <p class="text-sm leading-relaxed" style="color: var(--text-secondary);">
@@ -83,11 +86,8 @@
         </p>
       </div>
 
-      <div class="rounded-xl p-6 border" style="background: var(--surface); border-color: var(--border-light);">
+      <div class="pt-5" style="border-top: 4px solid var(--accent);">
         <div class="flex items-center gap-3 mb-3">
-          <div style="width:36px;height:36px;min-width:36px;background:#2563eb;border-radius:8px;display:flex;align-items:center;justify-content:center">
-            {{icon "lightbulb" "w-4 h-4 text-white"}}
-          </div>
           <h3 class="font-semibold" style="color: var(--text-primary);">B2B Enterprise &amp; Scale</h3>
         </div>
         <p class="text-sm leading-relaxed" style="color: var(--text-secondary);">
@@ -100,24 +100,24 @@
     </div>
   </div>
 
-  <!-- Areas of focus — pill tags, not a dense grid -->
+  <!-- Areas of focus -->
   <div class="mb-12">
     <h2 class="text-xl font-bold mb-4" style="color: var(--text-primary);">Areas of Focus</h2>
-    <div class="flex flex-wrap gap-2">
-      <span class="inline-block text-sm font-medium px-4 py-1.5 rounded-full border" style="border-color:var(--border-light);color:var(--text-secondary)">Threat Detection &amp; Response</span>
-      <span class="inline-block text-sm font-medium px-4 py-1.5 rounded-full border" style="border-color:var(--border-light);color:var(--text-secondary)">Security Engineering</span>
-      <span class="inline-block text-sm font-medium px-4 py-1.5 rounded-full border" style="border-color:var(--border-light);color:var(--text-secondary)">Cloud Architecture</span>
-      <span class="inline-block text-sm font-medium px-4 py-1.5 rounded-full border" style="border-color:var(--border-light);color:var(--text-secondary)">Distributed Systems</span>
-      <span class="inline-block text-sm font-medium px-4 py-1.5 rounded-full border" style="border-color:var(--border-light);color:var(--text-secondary)">Performance &amp; Scale</span>
-      <span class="inline-block text-sm font-medium px-4 py-1.5 rounded-full border" style="border-color:var(--border-light);color:var(--text-secondary)">B2B Enterprise Software</span>
-      <span class="inline-block text-sm font-medium px-4 py-1.5 rounded-full border" style="border-color:var(--border-light);color:var(--text-secondary)">Detection Pipelines</span>
-      <span class="inline-block text-sm font-medium px-4 py-1.5 rounded-full border" style="border-color:var(--border-light);color:var(--text-secondary)">Microservices &amp; APIs</span>
-      <span class="inline-block text-sm font-medium px-4 py-1.5 rounded-full border" style="border-color:var(--border-light);color:var(--text-secondary)">Engineering Leadership</span>
+    <div class="flex flex-wrap" style="gap: 0.5rem 1.75rem;">
+      <span style="color:var(--text-secondary)">Threat Detection &amp; Response</span>
+      <span style="color:var(--text-secondary)">Security Engineering</span>
+      <span style="color:var(--text-secondary)">Cloud Architecture</span>
+      <span style="color:var(--text-secondary)">Distributed Systems</span>
+      <span style="color:var(--text-secondary)">Performance &amp; Scale</span>
+      <span style="color:var(--text-secondary)">B2B Enterprise Software</span>
+      <span style="color:var(--text-secondary)">Detection Pipelines</span>
+      <span style="color:var(--text-secondary)">Microservices &amp; APIs</span>
+      <span style="color:var(--text-secondary)">Engineering Leadership</span>
     </div>
   </div>
 
   <!-- Contribute -->
-  <div class="rounded-xl p-8 mb-12 border" style="border-color: var(--border-light); background: var(--bg-secondary);">
+  <div class="p-8 mb-12" style="background: var(--bg-secondary);">
     <h2 class="text-xl font-bold mb-3" style="color: var(--text-primary);">Want to Write Here?</h2>
     <p class="leading-relaxed mb-2" style="color: var(--text-secondary);">
       This blog supports multiple authors and collaborative editing. Sign in with GitHub to

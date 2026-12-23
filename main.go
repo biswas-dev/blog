@@ -198,6 +198,7 @@ func main() {
 
 	// robots.txt — crawler directives
 	r.Get("/robots.txt", robotsTxtHandler())
+	r.Get("/llms.txt", llmsTxtHandler)
 
 	// IndexNow key file — search engines fetch this to verify domain ownership
 	r.Get("/"+controllers.IndexNowKey+".txt", controllers.IndexNowKeyHandler)
