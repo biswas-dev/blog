@@ -62,7 +62,7 @@
 /* Everything painted on the green sign reads these instead of the page tokens. */
 .navbar, .hero {
   --bg-primary: var(--sign);
-  --bg-tertiary: #ffffff1f;
+  --bg-tertiary: #0000002e;
   --text-primary: #ffffff;
   --text-secondary: #dbe6df;
   --text-tertiary: #c3d3c9;
@@ -1266,7 +1266,7 @@ html:not(.dark) .dark\:hidden { display: block; }
 }
 .hero h1 { font-size: clamp(2.5rem, 6vw, 5rem); line-height: 1.05; }
 /* !important beats the templates' font-bold utility classes. */
-:is(h1, h2), .prose :is(h3, h4), .post-item-title, .blog-post-title { font-family: var(--font-display); font-weight: 400 !important; }
+:is(h1, h2):not(.admin-modal h2), .prose :is(h3, h4), .post-item-title, .blog-post-title { font-family: var(--font-display); font-weight: 400 !important; }
 .byline { font-weight: 700; color: var(--accent); }
 .byline:hover { text-decoration: underline; }
 .hero p, .page-header p {

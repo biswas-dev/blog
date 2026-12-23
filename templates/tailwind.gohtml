@@ -4,9 +4,9 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    {{block "meta-description" .}}<meta name="description" content="{{block "summary" .}}Cybersecurity, AI agents, and cloud engineering by Anshuman Biswas{{end}}" />{{end}}
+    {{block "meta-description" .}}<meta name="description" content="{{block "summary" .}}Cybersecurity, AI agents, and cloud engineering from a group of engineers{{end}}" />{{end}}
     {{block "meta-robots" .}}<meta name="robots" content="index, follow, max-image-preview:large" />{{end}}
-    <meta name="author" content="Anshuman Biswas" />
+    <meta name="author" content="{{block "author" .}}Engineering Insights contributors{{end}}" />
 
     <!-- Open Graph / Social sharing -->
     {{block "og-meta" .}}
@@ -30,7 +30,7 @@
 
     <link rel="preload" as="font" type="font/woff2" href="/static/fonts/IBMPlexSerif-Regular.woff2" crossorigin>
     <!-- Styles — minified, served with 1-year immutable cache -->
-    <link rel="stylesheet" href="/static/css/theme.min.css?v=2026-12-23b" />
+    <link rel="stylesheet" href="/static/css/theme.min.css?v=2026-12-23c" />
 
     {{block "head-extra" .}}{{end}}
     <!-- Dark mode script — runs before paint to prevent flash -->

@@ -1,5 +1,6 @@
+{{define "author"}}{{.Guide.AuthorDisplayName}}{{end}}
 {{define "page-title"}}{{.Guide.Title}} | Anshuman Biswas{{end}}
-{{define "meta-description"}}<meta name="description" content="{{if .Guide.Description}}{{.Guide.Description}}{{else}}{{.Guide.Title}} — a comprehensive guide by Anshuman Biswas{{end}}" />{{end}}
+{{define "meta-description"}}<meta name="description" content="{{if .Guide.Description}}{{.Guide.Description}}{{else}}{{.Guide.Title}} — a comprehensive guide by {{.Guide.AuthorDisplayName}}{{end}}" />{{end}}
 {{define "og-meta"}}
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="Anshuman Biswas" />

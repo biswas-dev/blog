@@ -1,5 +1,5 @@
 {{define "page-title"}}Engineering Insights{{if gt .Page 1}} · Page {{.Page}}{{end}} | Anshuman Biswas{{end}}
-{{define "summary"}}Field notes on cybersecurity, AI agents, and cloud infrastructure by Anshuman Biswas.{{end}}
+{{define "summary"}}Field notes on cybersecurity, AI agents, and cloud infrastructure from a group of engineers.{{end}}
 {{define "canonical"}}
 {{if gt .Page 1}}<link rel="canonical" href="https://anshumanbiswas.com/?page={{.Page}}" />
 {{else}}<link rel="canonical" href="https://anshumanbiswas.com/" />{{end}}
@@ -11,7 +11,7 @@
   "@type": "WebSite",
   "name": "Anshuman Biswas",
   "url": "https://anshumanbiswas.com/",
-  "description": "Software engineering, cloud architecture, and AI agent security — by Anshuman Biswas",
+  "description": "Software engineering, cloud architecture, and AI agent security from a group of engineers",
   "publisher": {"@type":"Person","name":"Anshuman Biswas","@id":"https://biswas.me/#person","url":"https://biswas.me"}
 }
 </script>
@@ -21,7 +21,7 @@
 <!-- Hero Section -->
 <section class="hero">
     <h1>Engineering Insights</h1>
-    <p>Field notes on cybersecurity, AI agents, and cloud infrastructure by <a class="byline" href="https://biswas.me">Anshuman Biswas ↗</a></p>
+    <p>Field notes on cybersecurity, AI agents, and cloud infrastructure from a group of engineers.<br>Site created by <a class="byline" href="https://biswas.me">Anshuman Biswas ↗</a></p>
 </section>
 <noscript>
     {{if gt .Page 1}}{{if gt .Page 2}}<a rel="prev" href="/?page={{add .Page -1}}">Newer posts</a>{{else}}<a rel="prev" href="/">Newer posts</a>{{end}}{{end}}

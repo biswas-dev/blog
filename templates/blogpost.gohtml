@@ -1,3 +1,4 @@
+{{define "author"}}{{if .Post.AuthorDisplayName}}{{.Post.AuthorDisplayName}}{{else}}{{.Post.Username}}{{end}}{{end}}
 {{define "canonical"}}<link rel="canonical" href="{{.FullURL}}" />{{end}}
 {{define "head-extra"}}
 {{if .Post.FeaturedImageURL}}<link rel="preload" as="image" href="{{.Post.FeaturedImageURL}}" fetchpriority="high">{{end}}
