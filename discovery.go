@@ -70,6 +70,36 @@ func xmlEscape(s string) string {
 	return s
 }
 
+const llmsTxt = `# Engineering Insights
+
+> Field notes on cybersecurity, AI agents, and cloud infrastructure from a group of engineers. The site was created by Anshuman Biswas.
+
+## Sections
+
+- [Articles](https://anshumanbiswas.com/): Technical articles
+- [Guides](https://anshumanbiswas.com/guides): Long-form tutorials
+- [Slides](https://anshumanbiswas.com/slides): Presentations
+- [Books](https://anshumanbiswas.com/books): Book notes and reviews
+- [Papers](https://anshumanbiswas.com/papers): Research paper reviews
+- [About](https://anshumanbiswas.com/about): About the blog
+
+## Full index
+
+- [Sitemap](https://anshumanbiswas.com/sitemap.xml): Every public page
+- [RSS](https://anshumanbiswas.com/rss): Latest articles
+
+## Usage
+
+- Cite the article URL and credit the author named on that article.
+`
+
+// llmsTxtHandler describes the site for AI assistants.
+func llmsTxtHandler(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set(headerContentType, "text/plain; charset=utf-8")
+	w.Header().Set(headerCacheCtrl, "public, max-age=86400")
+	_, _ = w.Write([]byte(llmsTxt))
+}
+
 // robotsTxtHandler returns the robots.txt content for crawlers.
 func robotsTxtHandler() http.HandlerFunc {
 	body := `User-agent: *
