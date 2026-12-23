@@ -13,9 +13,8 @@
     .books-section { margin-top: 3rem; }
     .books-section { scroll-margin-top: 5rem; }
     .books-section-title { font-size: 1.5rem; font-weight: 700; color: var(--text-primary); margin: 0 0 1.5rem; display: flex; align-items: center; gap: 0.625rem; letter-spacing: -0.02em; }
-    .books-section-title::before { content: ""; width: 4px; height: 1.25em; border-radius: 2px; background: linear-gradient(180deg, var(--accent), #6366f1); }
     .section-count { font-size: 0.8125rem; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); padding: 0.125rem 0.5rem; border-radius: 999px; font-variant-numeric: tabular-nums; }
-    .books-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 1.25rem; }
+    .books-stats { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.25rem; }
     .books-stat { font-size: 0.875rem; color: var(--text-secondary); padding: 0.375rem 0.875rem; border: 1px solid var(--border-light); border-radius: 999px; background: var(--surface); transition: border-color 0.15s, color 0.15s; }
     .books-stat strong { color: var(--text-primary); font-variant-numeric: tabular-nums; }
     .books-stat:hover { border-color: var(--accent); color: var(--accent); }
@@ -51,7 +50,7 @@
         <a href="/books" class="page-header-back">← All books</a>
         <h1>{{if eq .FilterType "author"}}Books by {{.FilterName}}{{else if eq .FilterType "publisher"}}Published by {{.FilterName}}{{else if eq .FilterType "genre"}}{{.FilterName}} Books{{else}}Books{{end}}</h1>
         {{else}}
-        <h1>My <span class="hero-accent">Bookshelf</span></h1>
+        <h1>My Bookshelf</h1>
         <p>What I'm reading, what I've read, and what's next, with notes and reviews.</p>
         <div class="books-stats">
             {{if .CurrentlyReading}}<a href="#reading" class="books-stat"><strong>{{len .CurrentlyReading}}</strong> reading now</a>{{end}}
