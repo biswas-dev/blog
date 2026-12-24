@@ -22,13 +22,10 @@ git:
 
 env:
   global:
-    - SONAR_HOST_URL=https://sonar.taskai.cc
 
 stages:
   - name: test
     if: type = push OR type = pull_request
-  - name: sonarqube
-    if: branch = main AND type = push
   - name: build-images
     if: branch = main AND type = push
   - name: deploy-staging
@@ -75,26 +72,6 @@ jobs:
           name: blog-coverage
           paths:
             - coverage.out
-
-    # ── SonarQube ──────────────────────────────────────────────────────────
-    - stage: sonarqube
-      name: "SonarQube Analysis"
-      git:
-        depth: false
-        submodules: false
-      workspaces:
-        use:
-          - blog-coverage
-      script:
-        - |
-          export SONAR_SCANNER_VERSION=5.0.1.3006
-          curl -sSLo sonar-scanner.zip "https://binaries.sonarsource.com/Distribution/sonar-scanner-cli/sonar-scanner-cli-${SONAR_SCANNER_VERSION}-linux.zip"
-          unzip -q sonar-scanner.zip
-          export PATH="$PWD/sonar-scanner-${SONAR_SCANNER_VERSION}-linux/bin:$PATH"
-          sonar-scanner \
-            -Dsonar.host.url="$SONAR_HOST_URL" \
-            -Dsonar.token="$SONAR_TOKEN" \
-            -Dsonar.projectVersion="$(git describe --tags --always 2>/dev/null || echo dev)"
 
     # ── Build & Push Docker Images (main only) ──────────────────────────
     - stage: build-images
