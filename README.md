@@ -28,7 +28,6 @@ Modern, fast, and secure blog platform written in Go with role-based access cont
 - **User management** — Signup/signin, profile, password/email updates, OAuth (GitHub)
 - **Security** — IP ban/allow rules, CSRF protection, bcrypt password hashing
 - **Theming** — Light/dark mode with a modern tailwind-based theme
-- **Observability** — OpenTelemetry tracing, Datadog APM integration
 - **Image hosting** — Cloudinary integration for image uploads
 - **Email** — Brevo (Sendinblue) integration for transactional emails
 - **Database** — PostgreSQL with 48 migrations via [golang-migrate](https://github.com/golang-migrate/migrate)
@@ -48,7 +47,6 @@ Modern, fast, and secure blog platform written in Go with role-based access cont
 | CSS | Tailwind-based custom themes |
 | Presentations | Reveal.js |
 | Markdown | blackfriday v2, go-wiki |
-| Tracing | OpenTelemetry, Datadog |
 | E2E Tests | Playwright |
 | CI/CD | Travis CI |
 | Containerization | Docker, Docker Compose |
@@ -195,10 +193,6 @@ SESSION_SECRET           # session encryption key
 
 # OAuth (optional)
 GH_CLIENT_ID, GH_CLIENT_SECRET, OAUTH_STATE_SECRET
-
-# Observability (optional)
-DD_API_KEY, DD_SITE      # Datadog APM
-OTEL_EXPORTER_OTLP_ENDPOINT  # OpenTelemetry
 ```
 
 ## Deployment

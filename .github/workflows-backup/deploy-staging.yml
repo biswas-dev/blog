@@ -69,8 +69,6 @@ jobs:
           ENCRYPTION_KEY: ${{ secrets.ENCRYPTION_KEY }}
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-          DD_API_KEY: ${{ secrets.DD_API_KEY }}
-          DD_SITE: ${{ secrets.DD_SITE }}
           GH_CLIENT_ID: ${{ secrets.GH_CLIENT_ID }}
           GH_CLIENT_SECRET: ${{ secrets.GH_CLIENT_SECRET }}
           OAUTH_STATE_SECRET: ${{ secrets.OAUTH_STATE_SECRET }}
@@ -153,18 +151,11 @@ jobs:
             export APP_ENV='staging'
             export DEPLOY_BRANCH='$BRANCH'
 
-            # APM — Datadog agent will be started automatically via docker-compose
-            export DD_API_KEY='$DD_API_KEY'
-            export DD_SITE='${DD_SITE:-datadoghq.com}'
-            export APM_ENABLED='true'
-            export DD_PROFILING_ENABLED='true'
-            export DD_AGENT_HOST='dd-agent'
-
             echo "🛑 Stopping existing containers..."
             docker compose down --remove-orphans || true
 
             echo "🧹 Cleaning up any stale containers..."
-            docker rm -f blog-postgres blog-app blog-dd-agent blog-otel-collector 2>/dev/null || true
+            docker rm -f blog-postgres blog-app 2>/dev/null || true
 
             echo "🧹 Cleaning up Docker resources if disk space is low..."
             DISK_USAGE=\$(df / | tail -1 | awk '{print \$5}' | tr -d '%')
@@ -182,7 +173,7 @@ jobs:
 
             echo "🧹 Final cleanup before starting containers..."
             # Stop and remove ALL containers with these names, regardless of project
-            for c in blog-postgres blog-app blog-dd-agent blog-otel-collector; do
+            for c in blog-postgres blog-app; do
               docker stop \$c 2>/dev/null || true
               docker rm -f \$c 2>/dev/null || true
               # Also catch any with partial name matches
