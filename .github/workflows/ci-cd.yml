@@ -23,7 +23,6 @@
 #   BLOG_PG_PASSWORD, BLOG_SESSION_SECRET, BLOG_API_TOKEN
 #   ENCRYPTION_KEY (or per-env: STAGING_ENCRYPTION_KEY, UAT_ENCRYPTION_KEY, PRODUCTION_ENCRYPTION_KEY)
 #   GH_CLIENT_ID, GH_CLIENT_SECRET, OAUTH_STATE_SECRET
-#   SONAR_TOKEN
 
 name: CI/CD Pipeline
 
@@ -150,10 +149,6 @@ jobs:
           COVERAGE_GO_MODULE=$(sed -n "s/^module //p" go.mod)
           python3 "$RUNNER_TEMP/project-quality-report.py" coverage coverage.out
 
-
-
-  # ── SonarQube (allowed to fail) ────────────────────────────────────────
-
       - name: Preserve application quality report
         if: success()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -162,47 +157,6 @@ jobs:
           path: coverage.out
           if-no-files-found: error
           retention-days: 7
-
-  sonarqube:
-    name: "SonarQube Analysis"
-    runs-on: ${{ vars.CI_RUNNER || 'self-hosted' }}
-    needs: test
-    if: >-
-      (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) && inputs.quality_only != true && !contains(github.event.head_commit.message, '[quality only]')
-    continue-on-error: true
-
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - uses: actions/download-artifact@v8
-        with:
-          name: coverage
-        continue-on-error: true
-
-      # The scanner's JavaScript analysis needs Node.js, which the self-hosted runners don't have.
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-
-      - name: Run SonarQube
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: |
-          # 5.x had no ARM64 build: on the arm64 runner the download was a 403 page that unzip rejected.
-          SONAR_SCANNER_VERSION=8.3.1.16491
-          case "$(uname -m)" in aarch64|arm64) SONAR_ARCH=linux-aarch64 ;; *) SONAR_ARCH=linux-x64 ;; esac
-          curl -fsSLo sonar-scanner.zip \
-            "https://binaries.sonarsource.com/Distribution/sonar-scanner-cli/sonar-scanner-cli-${SONAR_SCANNER_VERSION}-${SONAR_ARCH}.zip"
-          rm -rf sonar-scanner-*/
-          unzip -q sonar-scanner.zip
-          SCANNER_DIR=$(ls -d sonar-scanner-*)
-          "$SCANNER_DIR/bin/sonar-scanner" \
-            -Dsonar.host.url="https://sonar.taskai.cc" \
-            -Dsonar.token="$SONAR_TOKEN" \
-            -Dsonar.projectVersion="$(git describe --tags --always 2>/dev/null || echo dev)"
-
 
   # ── Build ARM64 Image (native on ARM64 runner) ─────────────────────────
   build-arm64:
