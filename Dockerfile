@@ -36,7 +36,7 @@ RUN scripts/crafts.sh fetch /vendor
 FROM alpine:3.25 AS production
 
 # Install PostgreSQL client for database backup/restore functionality
-RUN apk add --no-cache postgresql19-client ca-certificates && pg_dump --version | grep -F ' 19.'
+RUN apk --no-cache upgrade && apk add --no-cache postgresql19-client ca-certificates && pg_dump --version | grep -F ' 19.'
 
 COPY --from=base /main .
 COPY --from=base /go/src/blog/static ./static
