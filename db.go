@@ -6,9 +6,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/XSAM/otelsql"
 	_ "github.com/lib/pq"
-	semconv "go.opentelemetry.io/otel/semconv/v1.26.0"
 )
 
 // DB is a global variable to hold db connection
@@ -24,30 +22,7 @@ func Initialize(username, password, database string, host string, port string) (
 	db := Database{}
 	dsn := fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=disable",
 		host, port, username, password, database)
-	// otelsql wraps the postgres driver to emit an OpenTelemetry span for every
-	// SQL query. When APM is disabled the global tracer is a noop, so this is
-	// zero-overhead. In Datadog it appears as "blog-postgres" under the blog
-	// service in the Service Map and APM trace view.
-	// otelsql wraps the postgres driver to emit an OpenTelemetry span for every
-	// SQL query. When APM is disabled the global tracer is a noop, so this is
-	// zero-overhead. In Datadog it appears as "blog-postgres" under the blog
-	// service in the Service Map and APM trace view.
-	var conn *sql.DB
-	var err error
-	if os.Getenv("DISABLE_OTELSQL") == "true" {
-		conn, err = sql.Open("postgres", dsn)
-	} else {
-		conn, err = otelsql.Open("postgres", dsn,
-			otelsql.WithAttributes(semconv.DBSystemPostgreSQL),
-		)
-		if err == nil {
-			if _, merr := otelsql.RegisterDBStatsMetrics(conn,
-				otelsql.WithAttributes(semconv.DBSystemPostgreSQL),
-			); merr != nil {
-				logger.Warn().Err(merr).Msg("db: failed to register otelsql stats metrics")
-			}
-		}
-	}
+	conn, err := sql.Open("postgres", dsn)
 	if err != nil {
 		return db, err
 	}
