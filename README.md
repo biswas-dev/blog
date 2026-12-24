@@ -50,7 +50,7 @@ Modern, fast, and secure blog platform written in Go with role-based access cont
 | E2E Tests | Playwright |
 | CI/CD | Travis CI |
 | Containerization | Docker, Docker Compose |
-| Code Quality | SonarQube |
+| Security | Trivy and Dependabot |
 
 ## Quickstart
 
@@ -132,13 +132,13 @@ Create and manage API tokens under "API Access" in your profile.
 Powered by **Travis CI** with the following stages:
 
 ```
-Push to main ──> Tests ──> SonarQube ──> Build Docker Images ──> Deploy Staging
+Push to main ──> Tests ──> Build Docker Images ──> Deploy Staging
 Push to uat  ──> Tests ──────────────────────────────────────> Deploy UAT
 Push to production ──> Tests ────────────────────────────────> Deploy Production
 ```
 
 - **Tests** — `go vet`, `go test` with coverage, PostgreSQL service
-- **SonarQube** — Static analysis and coverage reporting (main branch)
+- **Trivy** — Daily scan for known CVEs, secrets and unsafe settings
 - **Docker** — Multi-arch images built and pushed to Docker Hub
 - **Deployments** — Automated SSH-based deploys per environment
 
