@@ -20,7 +20,6 @@ case "$ENV" in
     SSL_DOMAIN="staging.anshumanbiswas.com"
     APP_URL="https://staging.anshumanbiswas.com"
     ENCRYPTION_KEY_VAR="STAGING_ENCRYPTION_KEY"
-    DD_PROFILING="true"
     PROMOTE_FROM=""
     ;;
   uat)
@@ -33,7 +32,6 @@ case "$ENV" in
     SSL_DOMAIN="uat.anshumanbiswas.com"
     APP_URL="https://uat.anshumanbiswas.com"
     ENCRYPTION_KEY_VAR="UAT_ENCRYPTION_KEY"
-    DD_PROFILING="false"
     PROMOTE_FROM="staging"
     ;;
   production)
@@ -46,7 +44,6 @@ case "$ENV" in
     SSL_DOMAIN="anshumanbiswas.com"
     APP_URL="https://anshumanbiswas.com"
     ENCRYPTION_KEY_VAR="PRODUCTION_ENCRYPTION_KEY"
-    DD_PROFILING="true"
     PROMOTE_FROM="staging"
     ;;
   *)
@@ -117,8 +114,8 @@ SCP_CMD="scp -o StrictHostKeyChecking=no -i ~/.ssh/deploy_key"
 # Create deploy directory and subdirectories on remote server
 $SSH_CMD "mkdir -p $DEPLOY_DIR/scripts $DEPLOY_DIR/migrations"
 
-# SCP compose files, otel config, nginx script, and migrations to the server
-$SCP_CMD docker-compose.yml docker-compose.hub.yml otel-config.yaml "$SERVER_USER@$SERVER_IP:$DEPLOY_DIR/"
+# SCP compose files, nginx script, and migrations to the server
+$SCP_CMD docker-compose.yml docker-compose.hub.yml "$SERVER_USER@$SERVER_IP:$DEPLOY_DIR/"
 $SCP_CMD deployment/scripts/check-postgres.sh "$SERVER_USER@$SERVER_IP:$DEPLOY_DIR/scripts/"
 $SCP_CMD "$NGINX_SCRIPT" "$SERVER_USER@$SERVER_IP:$DEPLOY_DIR/$NGINX_SCRIPT"
 $SCP_CMD migrations/*.up.sql "$SERVER_USER@$SERVER_IP:$DEPLOY_DIR/migrations/" 2>/dev/null || true
@@ -164,18 +161,12 @@ $SSH_CMD "bash -s" <<REMOTE_EOF
   export CF_API_TOKEN='${CF_API_TOKEN:-}'
   export CF_ZONE_ID='${CF_ZONE_ID:-}'
 
-  # Datadog APM
-  export DD_API_KEY='${DD_API_KEY:-}'
-  export DD_SITE='${DD_SITE:-datadoghq.com}'
-  export APM_ENABLED='true'
-  export DD_PROFILING_ENABLED='$DD_PROFILING'
-  export DD_AGENT_HOST='dd-agent'
-
   # Image digest for docker-compose overlay
   export IMAGE_DIGEST='$IMAGE_DIGEST'
 
   # Stop existing containers
   docker compose down --remove-orphans < /dev/null || true
+  # blog-dd-agent and blog-otel-collector are old containers. Remove both names after all servers are clean.
   docker rm -f blog-postgres blog-app blog-dd-agent blog-otel-collector 2>/dev/null || true
 
   # Disk space management
@@ -189,7 +180,7 @@ $SSH_CMD "bash -s" <<REMOTE_EOF
   docker compose -f docker-compose.yml -f docker-compose.hub.yml pull app < /dev/null
 
   # Final cleanup before start
-  for c in blog-postgres blog-app blog-dd-agent blog-otel-collector; do
+  for c in blog-postgres blog-app; do
     docker stop \$c 2>/dev/null || true
     docker rm -f \$c 2>/dev/null || true
   done
