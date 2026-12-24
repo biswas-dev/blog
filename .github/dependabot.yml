@@ -52,9 +52,6 @@ updates:
   - package-ecosystem: npm
     directories:
       - "/"
-      - "/node_modules/@playwright/test"
-      - "/node_modules/playwright"
-      - "/node_modules/playwright-core"
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
