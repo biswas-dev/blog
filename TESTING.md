@@ -223,7 +223,6 @@ Update `.github/workflows/ci.yml` to:
 - Start test database
 - Run tests with coverage
 - Enforce 80% threshold
-- Upload to SonarQube
 
 ### 4. Optional: Controller Tests
 While models and utils provide the bulk of business logic coverage, controller tests can be added for HTTP handler testing using `httptest`.

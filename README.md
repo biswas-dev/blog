@@ -28,7 +28,6 @@ Modern, fast, and secure blog platform written in Go with role-based access cont
 - **User management** — Signup/signin, profile, password/email updates, OAuth (GitHub)
 - **Security** — IP ban/allow rules, CSRF protection, bcrypt password hashing
 - **Theming** — Light/dark mode with a modern tailwind-based theme
-- **Observability** — OpenTelemetry tracing, Datadog APM integration
 - **Image hosting** — Cloudinary integration for image uploads
 - **Email** — Brevo (Sendinblue) integration for transactional emails
 - **Database** — PostgreSQL with 48 migrations via [golang-migrate](https://github.com/golang-migrate/migrate)
@@ -48,11 +47,10 @@ Modern, fast, and secure blog platform written in Go with role-based access cont
 | CSS | Tailwind-based custom themes |
 | Presentations | Reveal.js |
 | Markdown | blackfriday v2, go-wiki |
-| Tracing | OpenTelemetry, Datadog |
 | E2E Tests | Playwright |
 | CI/CD | Travis CI |
 | Containerization | Docker, Docker Compose |
-| Code Quality | SonarQube |
+| Security | Trivy and Dependabot |
 
 ## Quickstart
 
@@ -134,13 +132,13 @@ Create and manage API tokens under "API Access" in your profile.
 Powered by **Travis CI** with the following stages:
 
 ```
-Push to main ──> Tests ──> SonarQube ──> Build Docker Images ──> Deploy Staging
+Push to main ──> Tests ──> Build Docker Images ──> Deploy Staging
 Push to uat  ──> Tests ──────────────────────────────────────> Deploy UAT
 Push to production ──> Tests ────────────────────────────────> Deploy Production
 ```
 
 - **Tests** — `go vet`, `go test` with coverage, PostgreSQL service
-- **SonarQube** — Static analysis and coverage reporting (main branch)
+- **Trivy** — Daily scan for known CVEs, secrets and unsafe settings
 - **Docker** — Multi-arch images built and pushed to Docker Hub
 - **Deployments** — Automated SSH-based deploys per environment
 
@@ -195,10 +193,6 @@ SESSION_SECRET           # session encryption key
 
 # OAuth (optional)
 GH_CLIENT_ID, GH_CLIENT_SECRET, OAUTH_STATE_SECRET
-
-# Observability (optional)
-DD_API_KEY, DD_SITE      # Datadog APM
-OTEL_EXPORTER_OTLP_ENDPOINT  # OpenTelemetry
 ```
 
 ## Deployment

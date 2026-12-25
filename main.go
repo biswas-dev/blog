@@ -16,7 +16,6 @@ import (
 	"time"
 	_ "time/tzdata" // America/Toronto for the nightly Goodreads sync, even without OS tzdata
 
-	"anshumanbiswas.com/blog/apm"
 	"anshumanbiswas.com/blog/controllers"
 	authmw "anshumanbiswas.com/blog/middleware"
 	"anshumanbiswas.com/blog/models"
@@ -65,33 +64,6 @@ func main() {
 
 	initLogger()
 
-	// Initialise APM (provider-agnostic via OpenTelemetry).
-	// Set APM_ENABLED=true to activate. Switch providers by changing
-	// OTEL_EXPORTER_OTLP_ENDPOINT — no code changes required.
-	apmCfg := apm.ConfigFromEnv(version.Version)
-	apmShutdown, err := apm.Init(context.Background(), apmCfg)
-	if err != nil {
-		logger.Warn().Err(err).Msg("apm: failed to initialise, continuing without tracing")
-		apmShutdown = func(context.Context) error { return nil }
-	} else if apmCfg.Enabled {
-		logger.Info().Str("endpoint", apmCfg.Endpoint).Msg("apm: tracing enabled")
-	}
-	defer func() {
-		if err := apmShutdown(context.Background()); err != nil {
-			logger.Warn().Err(err).Msg("apm: shutdown error")
-		}
-	}()
-
-	// Continuous profiling — sends CPU, heap, goroutine and mutex profiles to
-	// the Datadog agent. Activate with DD_PROFILING_ENABLED=true.
-	profilerStop, err := apm.StartProfiling(apmCfg)
-	if err != nil {
-		logger.Warn().Err(err).Msg("apm: profiling failed to start, continuing without profiling")
-	} else if os.Getenv("DD_PROFILING_ENABLED") == "true" {
-		logger.Info().Msg("apm: continuous profiling enabled")
-	}
-	defer profilerStop()
-
 	apiToken := os.Getenv("API_TOKEN")
 
 	if apiToken == "" {
@@ -112,7 +84,6 @@ func main() {
 	r.Use(middleware.Logger)
 	// The vendored craft apps' .wasm/.js are precompressed at build (staticCacheMiddleware serves the .gz).
 	r.Use(middleware.Compress(3, "text/html", "text/css", "application/javascript", "text/javascript", "application/json", "application/xml", "application/rss+xml", "font/ttf", mimeSVG))
-	r.Use(authmw.TracingMiddleware())
 	// Performance headers: tell clients/CDNs that encoding varies and opt-in to DNS prefetch
 	r.Use(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -198,6 +169,7 @@ func main() {
 
 	// robots.txt — crawler directives
 	r.Get("/robots.txt", robotsTxtHandler())
+	r.Get("/llms.txt", llmsTxtHandler)
 
 	// IndexNow key file — search engines fetch this to verify domain ownership
 	r.Get("/"+controllers.IndexNowKey+".txt", controllers.IndexNowKeyHandler)

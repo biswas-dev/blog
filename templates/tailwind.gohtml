@@ -4,9 +4,9 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    {{block "meta-description" .}}<meta name="description" content="{{block "summary" .}}Cybersecurity, AI agents, and cloud engineering by Anshuman Biswas{{end}}" />{{end}}
+    {{block "meta-description" .}}<meta name="description" content="{{block "summary" .}}Cybersecurity, AI agents, and cloud engineering from a group of engineers{{end}}" />{{end}}
     {{block "meta-robots" .}}<meta name="robots" content="index, follow, max-image-preview:large" />{{end}}
-    <meta name="author" content="Anshuman Biswas" />
+    <meta name="author" content="{{block "author" .}}Engineering Insights contributors{{end}}" />
 
     <!-- Open Graph / Social sharing -->
     {{block "og-meta" .}}
@@ -14,6 +14,8 @@
     <meta property="og:site_name" content="Anshuman Biswas" />
     <meta property="og:title" content="{{template "page-title" .}}" />
     <meta property="og:description" content="{{template "summary" .}}" />
+    <meta property="og:image" content="https://anshumanbiswas.com/static/images/og-default.png" />
+    <meta name="twitter:card" content="summary_large_image" />
     {{end}}
 
     <!-- Favicon -->
@@ -28,8 +30,9 @@
 
     <link rel="alternate" type="application/rss+xml" title="{{template "page-title" .}}" href="/rss">
 
+    <link rel="preload" as="font" type="font/woff2" href="/static/fonts/IBMPlexSerif-Regular.woff2" crossorigin>
     <!-- Styles — minified, served with 1-year immutable cache -->
-    <link rel="stylesheet" href="/static/css/theme.min.css?v=2026-12-12b" />
+    <link rel="stylesheet" href="/static/css/theme.min.css?v=2026-12-23c" />
 
     {{block "head-extra" .}}{{end}}
     <!-- Dark mode script — runs before paint to prevent flash -->
@@ -44,36 +47,17 @@
 
     <title>{{block "page-title" .}}Blog - Anshuman Biswas{{end}}</title>
 
-    <!-- Google Analytics and Datadog RUM load once the page has loaded and the browser is idle,
-         so their ~250 KB of script never competes with the first render. -->
+    <!-- Google Analytics loads once the page has loaded and the browser is idle,
+         so its script never competes with the first render. -->
     <script>
         window.dataLayer = window.dataLayer || [];
         function gtag(){dataLayer.push(arguments);}
         gtag('js', new Date());
         gtag('config', 'G-4HZL5ZZ0BC');
-        window.DD_RUM = {q:[],onReady:function(c){this.q.push(c)}};
         addEventListener('load', function() {
             (window.requestIdleCallback || setTimeout)(function() {
-                ['https://www.googletagmanager.com/gtag/js?id=G-4HZL5ZZ0BC',
-                 'https://www.datadoghq-browser-agent.com/us1/v6/datadog-rum.js'].forEach(function(src) {
-                    var s = document.createElement('script'); s.async = true; s.src = src; document.head.appendChild(s);
-                });
-            });
-        });
-        window.DD_RUM.onReady(function() {
-            window.DD_RUM.init({
-                clientToken: 'pubfbcbf0288df99fa7a982bfc422df9ae7',
-                applicationId: '88d1ea7c-beae-4a1a-9b81-1195af940658',
-                site: 'datadoghq.com',
-                service: 'blog',
-                env: '{{block "dd-env" .}}production{{end}}',
-                version: '{{block "dd-version" .}}{{end}}',
-                sessionSampleRate: 100,
-                sessionReplaySampleRate: 20,
-                trackUserInteractions: true,
-                trackResources: true,
-                trackLongTasks: true,
-                defaultPrivacyLevel: 'mask-user-input',
+                var s = document.createElement('script'); s.async = true;
+                s.src = 'https://www.googletagmanager.com/gtag/js?id=G-4HZL5ZZ0BC'; document.head.appendChild(s);
             });
         });
     </script>
