@@ -45,4 +45,7 @@ COPY --from=base /go/src/blog/templates ./templates
 COPY --from=base /go/src/blog/themes ./themes
 COPY --from=base /go/src/blog/css ./css
 
+RUN mkdir -p /data/draw-data /static/uploads /static/slides && chown -R 1000:1000 /data/draw-data /static/uploads /static/slides
+USER 1000:1000
+
 CMD ["./main", "--listen-addr", ":22222"]
