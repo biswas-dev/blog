@@ -26,7 +26,6 @@
       var frame = document.getElementById('pdfcraft-frame');
       var status = document.getElementById('pdf-save-status');
       var paperID = {{.Paper.ID}};
-      var csrf = (document.querySelector('input[name="gorilla.csrf.Token"]') || {}).value || '';
       var dirty = false;
       window.addEventListener('beforeunload', function(e) { if (dirty) e.preventDefault(); });
       window.addEventListener('message', function(e) {
@@ -52,7 +51,7 @@
           }
           status.textContent = 'Saving…';
           fetch('/admin/papers/' + paperID + '/pdf', {
-            method: 'POST', body: m.bytes, credentials: 'same-origin', headers: { 'X-CSRF-Token': csrf }
+            method: 'POST', body: m.bytes, credentials: 'same-origin'
           }).then(function(r) {
             if (!r.ok) return r.text().then(function(t) { throw new Error(t || ('HTTP ' + r.status)); });
             return r.json();
@@ -78,7 +77,6 @@
   {{end}}
 
   <form method="POST" action="{{if eq .Mode "edit"}}/admin/papers/{{.Paper.ID}}{{else}}/admin/papers{{end}}">
-    {{.CSRFField}}
     <input type="hidden" name="pdf_file_url" id="pdf-file-url" value="{{.Paper.PDFFileURL}}" />
     <input type="hidden" name="pdf_file_size" id="pdf-file-size" value="{{.Paper.PDFFileSize}}" />
 

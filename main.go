@@ -58,6 +58,12 @@ func getenvDefault(key, fallback string) string {
 	return fallback
 }
 
+func blogRouter() *chi.Mux {
+	r := chi.NewRouter()
+	r.Use(http.NewCrossOriginProtection().Handler)
+	return r
+}
+
 func main() {
 	// Track application start time for uptime calculation
 	startTime := time.Now()
@@ -80,7 +86,7 @@ func main() {
 	listenAddr := flag.String("listen-addr", ":"+getAppPort(), "server listen address")
 	flag.Parse()
 
-	r := chi.NewRouter()
+	r := blogRouter()
 	r.Use(middleware.Logger)
 	// The vendored craft apps' .wasm/.js are precompressed at build (staticCacheMiddleware serves the .gz).
 	r.Use(middleware.Compress(3, "text/html", "text/css", "application/javascript", "text/javascript", "application/json", "application/xml", "application/rss+xml", "font/ttf", mimeSVG))
