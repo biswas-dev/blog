@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"image"
 	"image/jpeg"
@@ -863,6 +864,10 @@ func (u Users) ProcessSignIn(w http.ResponseWriter, r *http.Request) {
 			if existing, lookupErr := u.UserService.GetByEmail(data.Email); lookupErr == nil {
 				u.UserActivityService.Log(existing.UserID, "failed_login", utils.GetClientIP(r), r.UserAgent())
 			}
+		}
+		if errors.Is(err, models.ErrInvalidCredentials) {
+			http.Error(w, "Invalid email or password.", http.StatusUnauthorized)
+			return
 		}
 		http.Error(w, "Something went wrong.", http.StatusInternalServerError)
 		return
