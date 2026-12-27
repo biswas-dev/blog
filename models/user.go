@@ -76,6 +76,10 @@ func (us UserService) Authenticate(email, password string) (*User, error) {
 	row := us.DB.QueryRow(`SELECT user_id, username, full_name, password, role_id, COALESCE(profile_picture_url, '') FROM users WHERE email=$1`, email)
 	err := row.Scan(&user.UserID, &user.Username, &user.FullName, &user.PasswordHash, &user.Role, &user.AvatarURL)
 	if errors.Is(err, sql.ErrNoRows) {
+		// Match the password check cost without retaining a dummy credential.
+		if _, hashErr := bcrypt.GenerateFromPassword(nil, bcrypt.DefaultCost); hashErr != nil {
+			return nil, fmt.Errorf("authenticate: %w", hashErr)
+		}
 		return nil, ErrInvalidCredentials
 	}
 	if err != nil {
