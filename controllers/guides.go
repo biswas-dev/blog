@@ -14,7 +14,6 @@ import (
 	"anshumanbiswas.com/blog/views"
 	gowiki "github.com/anchoo2kewl/go-wiki"
 	"github.com/go-chi/chi/v5"
-	"github.com/gorilla/csrf"
 )
 
 // Guides handles guide CRUD and public display.
@@ -200,7 +199,6 @@ func (g Guides) NewGuide(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data := struct {
-		CSRFField          template.HTML
 		LoggedIn           bool
 		Username           string
 		IsAdmin            bool
@@ -228,7 +226,6 @@ func (g Guides) NewGuide(w http.ResponseWriter, r *http.Request) {
 		UserPermissions:    perms,
 	}
 
-	data.CSRFField = csrf.TemplateField(r)
 	g.Templates.GuideEditor.Execute(w, r, data)
 }
 
@@ -333,7 +330,6 @@ func (g Guides) EditGuide(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data := struct {
-		CSRFField          template.HTML
 		LoggedIn           bool
 		Username           string
 		IsAdmin            bool
@@ -361,7 +357,6 @@ func (g Guides) EditGuide(w http.ResponseWriter, r *http.Request) {
 		UserPermissions:    perms,
 	}
 
-	data.CSRFField = csrf.TemplateField(r)
 	g.Templates.GuideEditor.Execute(w, r, data)
 }
 

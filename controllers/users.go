@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"image"
 	"image/jpeg"
@@ -30,7 +31,6 @@ import (
 	"anshumanbiswas.com/blog/utils"
 	gowiki "github.com/anchoo2kewl/go-wiki"
 	"github.com/go-chi/chi/v5"
-	"github.com/gorilla/csrf"
 )
 
 const (
@@ -47,7 +47,6 @@ var (
 
 func (u Users) New(w http.ResponseWriter, r *http.Request) {
 	var data struct {
-		CSRFField        template.HTML
 		Email            string
 		Username         string
 		LoggedIn         bool
@@ -67,13 +66,11 @@ func (u Users) New(w http.ResponseWriter, r *http.Request) {
 	data.Description = "Sign up for Anshuman Biswas Blog"
 	data.CurrentPage = "signup"
 	data.UserPermissions = models.GetPermissions(models.RoleCommenter)
-	data.CSRFField = csrf.TemplateField(r)
 	u.Templates.New.Execute(w, r, data)
 }
 
 func (u Users) Disabled(w http.ResponseWriter, r *http.Request) {
 	var data struct {
-		CSRFField        template.HTML
 		Email            string
 		LoggedIn         bool
 		IsSignupDisabled bool
@@ -93,7 +90,6 @@ func (u Users) Disabled(w http.ResponseWriter, r *http.Request) {
 	data.CurrentPage = "signup"
 	data.Username = ""
 	data.UserPermissions = models.GetPermissions(models.RoleCommenter)
-	data.CSRFField = csrf.TemplateField(r)
 	u.Templates.New.Execute(w, r, data)
 }
 
@@ -869,6 +865,10 @@ func (u Users) ProcessSignIn(w http.ResponseWriter, r *http.Request) {
 				u.UserActivityService.Log(existing.UserID, "failed_login", utils.GetClientIP(r), r.UserAgent())
 			}
 		}
+		if errors.Is(err, models.ErrInvalidCredentials) {
+			http.Error(w, "Invalid email or password.", http.StatusUnauthorized)
+			return
+		}
 		http.Error(w, "Something went wrong.", http.StatusInternalServerError)
 		return
 	}
@@ -1437,7 +1437,6 @@ func (u Users) NewPost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var data struct {
-		CSRFField          template.HTML
 		Email              string
 		LoggedIn           bool
 		Username           string
@@ -1465,7 +1464,6 @@ func (u Users) NewPost(w http.ResponseWriter, r *http.Request) {
 	data.Categories = categories
 	data.SelectedCategories = []int{} // empty for new posts
 	data.EditorHTML = editorHTML
-	data.CSRFField = csrf.TemplateField(r)
 	u.Templates.PostEditor.Execute(w, r, data)
 }
 
@@ -1588,7 +1586,6 @@ func (u Users) EditPost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var data struct {
-		CSRFField          template.HTML
 		Email              string
 		LoggedIn           bool
 		Username           string
@@ -1616,7 +1613,6 @@ func (u Users) EditPost(w http.ResponseWriter, r *http.Request) {
 	data.Categories = categories
 	data.SelectedCategories = selectedCategories
 	data.EditorHTML = editorHTML
-	data.CSRFField = csrf.TemplateField(r)
 	u.Templates.PostEditor.Execute(w, r, data)
 }
 

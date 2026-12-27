@@ -72,7 +72,7 @@ func xmlEscape(s string) string {
 
 const llmsTxt = `# Engineering Insights
 
-> Field notes on cybersecurity, AI agents, and cloud infrastructure from a group of engineers. The site was created by Anshuman Biswas.
+> Anshuman Biswas and guest authors write about software engineering, security, AI agents, and music.
 
 ## Sections
 

@@ -15,7 +15,6 @@ import (
 	"anshumanbiswas.com/blog/views"
 	gowiki "github.com/anchoo2kewl/go-wiki"
 	"github.com/go-chi/chi/v5"
-	"github.com/gorilla/csrf"
 )
 
 // Books handles book CRUD and public display.
@@ -342,7 +341,6 @@ func (b Books) NewBook(w http.ResponseWriter, r *http.Request) {
 	genresByGroup := groupGenres(genres)
 
 	data := struct {
-		CSRFField        template.HTML
 		LoggedIn         bool
 		Username         string
 		IsAdmin          bool
@@ -373,7 +371,6 @@ func (b Books) NewBook(w http.ResponseWriter, r *http.Request) {
 		UserPermissions:  models.GetPermissions(user.Role),
 	}
 
-	data.CSRFField = csrf.TemplateField(r)
 	b.Templates.BookEditor.Execute(w, r, data)
 }
 
@@ -503,7 +500,6 @@ func (b Books) EditBook(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data := struct {
-		CSRFField        template.HTML
 		LoggedIn         bool
 		Username         string
 		IsAdmin          bool
@@ -535,7 +531,6 @@ func (b Books) EditBook(w http.ResponseWriter, r *http.Request) {
 		UserPermissions:  models.GetPermissions(user.Role),
 	}
 
-	data.CSRFField = csrf.TemplateField(r)
 	b.Templates.BookEditor.Execute(w, r, data)
 }
 

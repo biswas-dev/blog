@@ -513,3 +513,19 @@ func TestImageMetadataHandlers(t *testing.T) {
 		}
 	})
 }
+
+func TestSignInInvalidCredentials(t *testing.T) {
+	db := setupTestDB(t)
+	uid := seedUser(t, db, "signin-test@example.org", "signin-test", "example", 1)
+	defer cleanupUser(t, db, uid)
+	u := Users{UserService: &models.UserService{DB: db}}
+	for _, email := range []string{"signin-test@example.org", "missing@example.org"} {
+		req := httptest.NewRequest(http.MethodPost, "/signin", strings.NewReader("email="+email+"&password=incorrect"))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		w := httptest.NewRecorder()
+		u.ProcessSignIn(w, req)
+		if w.Code != http.StatusUnauthorized || w.Body.String() != "Invalid email or password.\n" || len(w.Header().Values("Set-Cookie")) != 0 {
+			t.Fatalf("unexpected sign-in response: %d", w.Code)
+		}
+	}
+}
