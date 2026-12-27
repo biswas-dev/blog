@@ -133,8 +133,9 @@ jobs:
       - name: Fetch verified report client
         if: github.ref == 'refs/heads/main'
         run: |
-          curl -fsS https://coverage.biswas.me/ci/report-v1.py -o "$RUNNER_TEMP/project-quality-report.py"
-          echo "620701586b18553b55b6eb0bc964a7a0dcef82f04f989b9f010b18947ebc746a  $RUNNER_TEMP/project-quality-report.py" | sha256sum --check --status
+          file="report-v3-$(uname -m)"
+          curl -fsS --max-time 30 "https://coverage.biswas.me/ci/$file" -o "$RUNNER_TEMP/$file"
+          (cd "$RUNNER_TEMP" && printf '%s\n' "761d601eb5dd3c5e60e7390633eeacc7833aa10f1456eb3eaafa9058bebbb1e9  report-v3-x86_64" "cb8560e70c077fa4f4c3517e8449dd89458f06ff08082bc6a179c5f1e620d01a  report-v3-aarch64" | grep "  $file\$" | sha256sum --check --status && install -m 755 "$file" quality-report)
       - name: Publish application coverage
         if: github.ref == 'refs/heads/main'
         continue-on-error: true
@@ -147,7 +148,7 @@ jobs:
         run: |
           export COVERAGE_GO_MODULE
           COVERAGE_GO_MODULE=$(sed -n "s/^module //p" go.mod)
-          python3 "$RUNNER_TEMP/project-quality-report.py" coverage coverage.out
+          "$RUNNER_TEMP/quality-report" coverage coverage.out
 
       - name: Preserve application quality report
         if: success()

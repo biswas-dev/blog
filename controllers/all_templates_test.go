@@ -451,7 +451,6 @@ func TestAllTemplatesExecute(t *testing.T) {
 			name:     "admin-slides.gohtml",
 			template: "admin-slides.gohtml",
 			data: struct {
-				CSRFField       template.HTML
 				LoggedIn        bool
 				Username        string
 				IsAdmin         bool
@@ -605,7 +604,6 @@ func TestAllTemplatesExecute(t *testing.T) {
 			name:     "book-editor.gohtml (edit)",
 			template: "book-editor.gohtml",
 			data: struct {
-				CSRFField        template.HTML
 				LoggedIn         bool
 				Username         string
 				IsAdmin          bool
@@ -735,7 +733,6 @@ func TestAllTemplatesExecute(t *testing.T) {
 			name:     "guide-editor.gohtml (edit)",
 			template: "guide-editor.gohtml",
 			data: struct {
-				CSRFField          template.HTML
 				LoggedIn           bool
 				Username           string
 				IsAdmin            bool
@@ -871,7 +868,6 @@ func TestAllTemplatesExecute(t *testing.T) {
 			name:     "paper-editor.gohtml (new)",
 			template: "paper-editor.gohtml",
 			data: struct {
-				CSRFField       template.HTML
 				LoggedIn        bool
 				Username        string
 				IsAdmin         bool
@@ -903,7 +899,6 @@ func TestAllTemplatesExecute(t *testing.T) {
 			name:     "paper-editor.gohtml (edit)",
 			template: "paper-editor.gohtml",
 			data: struct {
-				CSRFField       template.HTML
 				LoggedIn        bool
 				Username        string
 				IsAdmin         bool
@@ -991,7 +986,6 @@ func TestAllTemplatesExecute(t *testing.T) {
 			name:     "post-editor.gohtml (edit)",
 			template: "post-editor.gohtml",
 			data: struct {
-				CSRFField          template.HTML
 				Email              string
 				LoggedIn           bool
 				Username           string
@@ -1079,7 +1073,6 @@ func TestAllTemplatesExecute(t *testing.T) {
 			name:     "signup.gohtml (enabled)",
 			template: "signup.gohtml",
 			data: struct {
-				CSRFField        template.HTML
 				Email            string
 				Username         string
 				LoggedIn         bool
@@ -1128,7 +1121,6 @@ func TestAllTemplatesExecute(t *testing.T) {
 			name:     "slide-editor.gohtml",
 			template: "slide-editor.gohtml",
 			data: struct {
-				CSRFField       template.HTML
 				LoggedIn        bool
 				Username        string
 				IsAdmin         bool
@@ -1589,7 +1581,6 @@ func TestPaperMyNotesArePrivate(t *testing.T) {
 	edTpl := views.Must(views.ParseFS(templates.FS, "paper-editor.gohtml", "tailwind.gohtml"))
 	edRec := httptest.NewRecorder()
 	edTpl.Execute(edRec, req, struct {
-		CSRFField       template.HTML
 		LoggedIn        bool
 		Username        string
 		IsAdmin         bool

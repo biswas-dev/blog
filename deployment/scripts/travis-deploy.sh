@@ -186,6 +186,8 @@ $SSH_CMD "bash -s" <<REMOTE_EOF
   done
   docker network rm ${ENV//-/_}_blog-network 2>/dev/null || true
   sleep 2
+  # Existing volumes retain the owner from the old image.
+  docker compose -f docker-compose.yml -f docker-compose.hub.yml run --rm --no-deps -T --user 0 app chown -Rh 1000:1000 /data/draw-data /static/uploads < /dev/null
 
   # This script reaches the server on bash's stdin, so every docker compose call gets </dev/null: compose
   # prompts (e.g. a volume that differs from the compose file) otherwise read, and eat, the lines below.
@@ -233,12 +235,6 @@ $SSH_CMD "bash -s" <<REMOTE_EOF
         fi
       fi
     done
-  fi
-
-  # Cloudinary cleanup (one-time)
-  if [ ! -f static/uploads/.cloudinary_cleanup_done ]; then
-    rm -rf static/uploads/featured static/uploads/post 2>/dev/null || true
-    touch static/uploads/.cloudinary_cleanup_done
   fi
 
   docker compose ps < /dev/null

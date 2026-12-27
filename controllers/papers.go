@@ -19,7 +19,6 @@ import (
 	"anshumanbiswas.com/blog/views"
 	gowiki "github.com/anchoo2kewl/go-wiki"
 	"github.com/go-chi/chi/v5"
-	"github.com/gorilla/csrf"
 )
 
 // Papers handles paper CRUD, PDF serving, and annotation API.
@@ -292,7 +291,6 @@ func (p Papers) NewPaper(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data := struct {
-		CSRFField       template.HTML
 		LoggedIn        bool
 		Username        string
 		IsAdmin         bool
@@ -321,7 +319,6 @@ func (p Papers) NewPaper(w http.ResponseWriter, r *http.Request) {
 		UserPermissions: models.GetPermissions(user.Role),
 	}
 
-	data.CSRFField = csrf.TemplateField(r)
 	p.Templates.PaperEditor.Execute(w, r, data)
 }
 
@@ -448,7 +445,6 @@ func (p Papers) EditPaper(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data := struct {
-		CSRFField       template.HTML
 		LoggedIn        bool
 		Username        string
 		IsAdmin         bool
@@ -478,7 +474,6 @@ func (p Papers) EditPaper(w http.ResponseWriter, r *http.Request) {
 		UserPermissions: models.GetPermissions(user.Role),
 	}
 
-	data.CSRFField = csrf.TemplateField(r)
 	p.Templates.PaperEditor.Execute(w, r, data)
 }
 

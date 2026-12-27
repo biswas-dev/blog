@@ -60,7 +60,7 @@
 }
 
 /* Everything painted on the green sign reads these instead of the page tokens. */
-.navbar, .hero {
+body:not(.journal) .navbar {
   --bg-primary: var(--sign);
   --bg-tertiary: #0000002e;
   --text-primary: #ffffff;
@@ -1248,28 +1248,20 @@ html:not(.dark) .dark\:hidden { display: block; }
   min-width: 0;
 }
 
-/* --- Hero (home and every list page) --- */
+/* --- Page headings --- */
 .page-header { padding: 1.5rem 0 2rem; }
-.hero {
-  margin: -2rem 0 1rem;
-  padding: clamp(2.5rem, 6vw, 5rem) 0 clamp(2.5rem, 5vw, 4rem);
-  color: var(--text-primary);
-  /* Paint the sign to both window edges without leaving the page column. */
-  border-image: linear-gradient(var(--sign) 0 0) fill 0 / 0 / 0 100vmax;
-}
-.hero h1, .page-header h1, .main-container > article > header h1 {
+.page-header h1, .main-container > article > header h1 {
   font: 400 clamp(2rem, 4vw, 3.375rem)/1.14 var(--font-display);
   margin: 0 0 1rem;
   letter-spacing: -.02em;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-.hero h1 { font-size: clamp(2.5rem, 6vw, 5rem); line-height: 1.05; }
 /* !important beats the templates' font-bold utility classes. */
 :is(h1, h2):not(.admin-modal h2), .prose :is(h3, h4), .post-item-title, .blog-post-title { font-family: var(--font-display); font-weight: 400 !important; }
 .byline { font-weight: 700; color: var(--accent); }
 .byline:hover { text-decoration: underline; }
-.hero p, .page-header p {
+.page-header p {
   font-size: 1.25rem;
   color: var(--text-secondary);
   margin: 0;
@@ -1317,7 +1309,6 @@ html:not(.dark) .dark\:hidden { display: block; }
   cursor: pointer;
 }
 .post-item.post-lead { padding: clamp(1.5rem, 4vw, 3rem) 0; }
-.post-lead .post-item-inner { align-items: center; }
 .post-item-text { overflow-wrap: anywhere; width: 100%; }
 
 .post-item:last-child { border-bottom: none; }
@@ -1353,17 +1344,10 @@ html:not(.dark) .dark\:hidden { display: block; }
 }
 
 /* Lead post — first item, bigger type */
-.post-item.post-lead .post-item-image {
-  width: 50%;
-}
 .post-item.post-lead .post-item-title {
   font-size: clamp(1.75rem, 3.4vw, 2.75rem);
   line-height: 1.1;
   letter-spacing: -0.015em;
-}
-
-@media (max-width: 640px) {
-  .post-item.post-lead .post-item-image { width: 100%; }
 }
 
 /* Meta line: date, featured badge, categories */
@@ -1389,7 +1373,59 @@ html:not(.dark) .dark\:hidden { display: block; }
   color: var(--text-primary);
   text-decoration: none;
 }
-.post-item:hover .post-item-title a { text-decoration: underline var(--sun) 3px; text-underline-offset: 5px; }
+.post-item:hover .post-item-title a, .post-item-title a:focus-visible { color: var(--accent); text-decoration: none; }
+.post-item-title a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+
+/* Personal journal */
+.journal {
+  --accent: #265f77;
+  --bg-primary: #fcfbf8;
+  --text-primary: #20262e;
+  --text-secondary: #495461;
+  --text-tertiary: #606974;
+  --border-light: #dcdfe1;
+}
+.dark .journal {
+  --accent: #99c9de;
+  --bg-primary: #15181c;
+  --text-primary: #f0f0ed;
+  --text-secondary: #bdc4cb;
+  --text-tertiary: #a0aab4;
+  --border-light: #343940;
+}
+.journal .navbar { background: var(--bg-primary); border-bottom: 1px solid var(--border-light); }
+.journal .brand-mark { display: none; }
+.journal .nav-link.active { text-decoration: none; font-weight: 700; }
+.journal .nav-container { max-width: 68rem; }
+.journal .main-container { max-width: 53rem; }
+.author-intro {
+  display: flex;
+  gap: clamp(1rem, 3vw, 2rem);
+  align-items: center;
+  margin: clamp(1rem, 4vw, 3rem) 0 clamp(2.5rem, 6vw, 4rem);
+}
+.author-intro img { border-radius: 50%; flex: none; }
+.author-intro h1 { margin: 0; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.15; letter-spacing: -.03em; }
+.author-intro p { font-size: 1.125rem; line-height: 1.6; color: var(--text-secondary); margin: .75rem 0; }
+.author-intro a { color: var(--accent); font-weight: 600; }
+.journal .feed-label {
+  font: 600 .8rem var(--font-sans);
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+  padding-bottom: .8rem;
+  border-bottom: 1px solid var(--border-light);
+}
+.journal .post-item { padding: 2rem 0; }
+.journal .post-item-meta { font-size: .875rem; gap: .4rem; }
+.journal .post-item-title { letter-spacing: -.02em; margin: .65rem 0; }
+.journal .post-lead .post-item-title { font-size: clamp(1.75rem, 4vw, 2.3rem); line-height: 1.2; }
+.journal .category-pill, .journal .post-item .featured-badge { color: var(--accent); font-weight: 500; }
+.journal .category-pill:hover { color: var(--text-primary); text-decoration: none; }
+@media (max-width: 640px) {
+  .author-intro { flex-direction: column; align-items: flex-start; }
+  .author-intro img { width: 72px; height: 72px; }
+}
 
 /* Excerpt — flatten rendered HTML so line-clamp works */
 .post-item-excerpt {
@@ -2648,7 +2684,6 @@ pre[class*="language-"] { border-radius: 0.75rem; padding: 1rem 1.25rem; }
    9. Responsive Adjustments
    ---------------------------------------------------------- */
 @media (max-width: 768px) {
-  .hero { margin-top: -1.5rem; }
   .main-container { padding: 1.5rem 1rem; }
   .blog-post { padding: 1.25rem; }
   .blog-post-meta { flex-direction: column; gap: 0.5rem; align-items: flex-start; }

@@ -23,7 +23,6 @@
   .meta-cover-row button { font-size:11px; padding:4px 8px; }
 </style>
 <form id="slide-form" method="POST" action="/admin/slides/{{.Slide.ID}}" style="height:calc(100vh - 64px);overflow:auto;display:flex;flex-direction:column">
-  {{.CSRFField}}
   <input type="hidden" name="metadata" value="{{.Slide.SlideMetadata}}">
 
   <div class="slide-meta-strip">
@@ -91,7 +90,6 @@
       var frame = document.getElementById('deckcraft-frame');
       var status = document.getElementById('deck-status');
       var slideID = {{.Slide.ID}}, slug = {{.Slide.Slug}}, deckName = {{.Slide.DeckName}};
-      var csrf = (document.querySelector('input[name="gorilla.csrf.Token"]') || {}).value || '';
       var dirty = false;
       window.addEventListener('beforeunload', function(e) { if (dirty) e.preventDefault(); });
 
@@ -124,7 +122,7 @@
           if (!isDeck || !(m.saveAs || m.name === deckName)) { download(m.name, m.bytes); return; }
           status.textContent = 'Saving ' + m.name + '…';
           fetch('/admin/slides/' + slideID + '/deck?name=' + encodeURIComponent(m.name), {
-            method: 'POST', body: m.bytes, credentials: 'same-origin', headers: { 'X-CSRF-Token': csrf }
+            method: 'POST', body: m.bytes, credentials: 'same-origin'
           }).then(function(r) {
             if (!r.ok) return r.text().then(function(t) { throw new Error(t || ('HTTP ' + r.status)); });
             deckName = m.name;

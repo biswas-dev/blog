@@ -439,3 +439,33 @@ func TestConstants(t *testing.T) {
 		t.Errorf("routeAdminUploads = %q", routeAdminUploads)
 	}
 }
+
+func TestBlogRouterBrowserWrites(t *testing.T) {
+	r := blogRouter()
+	r.Post("/save", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	for _, tc := range []struct {
+		name, site, origin string
+		want               int
+	}{
+		{"same-origin editor", "same-origin", "https://example.org", 204},
+		{"same-origin form", "", "https://example.org", 204},
+		{"API client", "", "", 204},
+		{"cross-site browser", "cross-site", "", 403},
+		{"foreign form", "", "https://other.example.org", 403},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodPost, "https://example.org/save", nil)
+			if tc.site != "" {
+				req.Header.Set("Sec-Fetch-Site", tc.site)
+			}
+			if tc.origin != "" {
+				req.Header.Set("Origin", tc.origin)
+			}
+			w := httptest.NewRecorder()
+			r.ServeHTTP(w, req)
+			if w.Code != tc.want {
+				t.Fatalf("got %d, want %d", w.Code, tc.want)
+			}
+		})
+	}
+}
