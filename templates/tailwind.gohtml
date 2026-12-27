@@ -32,7 +32,7 @@
 
     <link rel="preload" as="font" type="font/woff2" href="/static/fonts/IBMPlexSerif-Regular.woff2" crossorigin>
     <!-- Styles — minified, served with 1-year immutable cache -->
-    <link rel="stylesheet" href="/static/css/theme.min.css?v=2026-12-23c" />
+    <link rel="stylesheet" href="/static/css/theme.min.css?v=2026-12-27a" />
 
     {{block "head-extra" .}}{{end}}
     <!-- Dark mode script — runs before paint to prevent flash -->
@@ -62,7 +62,7 @@
         });
     </script>
 </head>
-<body data-draw-hover-delay="{{siteConfig "draw_hover_delay" "3"}}">
+<body{{if eq .CurrentPage "home"}} class="journal"{{end}} data-draw-hover-delay="{{siteConfig "draw_hover_delay" "3"}}">
     <a class="skip-content" href="#main-content">Skip to content</a>
     <nav class="navbar">
         <div class="nav-container">
