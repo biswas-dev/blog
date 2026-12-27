@@ -35,7 +35,7 @@
 <!-- Blog Posts — Editorial Layout -->
 {{if .Posts.Posts}}
 <section class="post-feed">
-    <h2 class="feed-label">Latest writing</h2>
+    <p class="feed-label">Latest writing</p>
     {{range $i, $post := .Posts.Posts}}
     <article class="post-item {{if eq $i 0}}post-lead{{end}}" data-href="/blog/{{$post.Slug}}">
         <div class="post-item-inner">
