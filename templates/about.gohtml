@@ -16,7 +16,7 @@
 {{end}}
 {{define "head-extra"}}
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"ProfilePage","mainEntity":{"@type":"Person","@id":"https://biswas.me/#person","name":"Anshuman Biswas","url":"https://biswas.me","sameAs":["https://anshumanbiswas.com/users/anchoo2kewl","https://github.com/anchoo2kewl"],"image":["https://anshumanbiswas.com/static/images/anshuman-biswas-autumn-portrait.jpg","https://anshumanbiswas.com/static/uploads/avatars/c25316b4c6d7b680eb5b0c0e83f0647d.jpg"]}}
+{"@context":"https://schema.org","@type":"ProfilePage","mainEntity":{"@type":"Person","@id":"https://biswas.me/#person","name":"Anshuman Biswas","url":"https://biswas.me","sameAs":["https://anshumanbiswas.com/users/anchoo2kewl","https://github.com/anchoo2kewl"],"image":[{"@type":"ImageObject","contentUrl":"https://anshumanbiswas.com/static/images/anshuman-biswas-autumn-portrait.jpg","name":"Anshuman Biswas","caption":"Anshuman Biswas on an autumn woodland path"},{"@type":"ImageObject","contentUrl":"https://anshumanbiswas.com/static/uploads/avatars/c25316b4c6d7b680eb5b0c0e83f0647d.jpg","name":"Anshuman Biswas","caption":"Anshuman Biswas, earlier blog profile portrait"}]}}
 </script>
 {{end}}
 {{template "modern-header" .}}
@@ -40,21 +40,6 @@
       I fine-tune AI models for cybersecurity. On this blog, engineers share technical articles, comment on them, and edit them together.
     </p>
   </div>
-
-  <section class="mb-12" aria-labelledby="anshuman-photos">
-    <h2 id="anshuman-photos" class="text-xl font-bold mb-5">Photos of Anshuman Biswas</h2>
-    <div style="display:flex;flex-wrap:wrap;gap:1.5rem">
-      <figure style="margin:0;max-width:320px">
-        <a href="/static/images/anshuman-biswas-autumn-portrait.jpg"><img src="/static/images/anshuman-biswas-autumn-portrait.jpg" alt="Anshuman Biswas on an autumn woodland path" width="1536" height="1024" style="width:100%;height:auto;border-radius:4px" loading="lazy"></a>
-        <figcaption>My current portrait — Anshuman Biswas.</figcaption>
-      </figure>
-      <figure style="margin:0;max-width:200px">
-        <a href="/static/uploads/avatars/c25316b4c6d7b680eb5b0c0e83f0647d.jpg"><img src="/static/uploads/avatars/c25316b4c6d7b680eb5b0c0e83f0647d.jpg" alt="Anshuman Biswas — earlier blog profile portrait" width="800" height="800" style="width:123px;height:auto" loading="lazy"></a>
-        <figcaption>My earlier blog profile portrait.</figcaption>
-      </figure>
-    </div>
-    <p class="mt-4"><a href="https://biswas.me/photos">More photos of Anshuman Biswas</a></p>
-  </section>
 
   <!-- Why this exists -->
   <div class="mb-12">
