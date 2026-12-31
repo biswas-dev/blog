@@ -10,7 +10,7 @@ require (
 )
 
 require (
-	github.com/anchoo2kewl/go-draw v0.10.0
+	github.com/anchoo2kewl/go-draw v0.11.0
 	github.com/anchoo2kewl/go-wiki v0.7.1
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/ledongthuc/pdf v0.0.0-20261209143936-5d80f2d4399e

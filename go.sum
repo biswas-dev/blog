@@ -1,5 +1,5 @@
-github.com/anchoo2kewl/go-draw v0.10.0 h1:A6ho51IKhs69iRWGiR5LJsanNHjVY3Cxov6FYUg+MOY=
-github.com/anchoo2kewl/go-draw v0.10.0/go.mod h1:46A+iuRBWucLLoa9z5U4+agNNQQ/Am0gFJhInW6SOJI=
+github.com/anchoo2kewl/go-draw v0.11.0 h1:0aLtcOOJxgJou/JtEiDnXwQlxm26PXCW5HTwxC+rjDA=
+github.com/anchoo2kewl/go-draw v0.11.0/go.mod h1:qDDnLuYAqAUPeg8apHGxA+zY+zMnHxo98JuZ+o9AteI=
 github.com/anchoo2kewl/go-wiki v0.7.1 h1:1HF8vl9n7rJnK0lcPDFreyXUO5YwqNdVj7FthfS4l1U=
 github.com/anchoo2kewl/go-wiki v0.7.1/go.mod h1:SdNfnXOnrAfDdswO14eYvIb12gA5eacOtz+cz3lAnQw=
 github.com/go-chi/chi/v5 v5.5.0 h1:xdKQ1dJmVJsmgahrXSKhUx8NyVPzpwdlyrrQFpMPJgg=
